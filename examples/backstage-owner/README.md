@@ -2,7 +2,7 @@
 
 This is the only scenario of the first version, described in section 3 of the [design](../../docs/DESIGN.md): the payments on-call engineers ask which team owns the service `checkout`, and a week later the access is widened to `ledger`.
 
-**Status.** The directory holds the acceptance data and a minimal server with the first access version. The check that runs the acceptance data against the server is issue #4 and is not in the repository yet. The access card, the template and the skill come after it. The acceptance data was written first so that the expectations do not follow the implementation.
+**Status.** The directory holds the acceptance data, a minimal server with the first access version, and the check that runs the acceptance data of that version against the server. The access card, the second access version, the template and the skill come after it. The acceptance data was written first so that the expectations do not follow the implementation.
 
 ## What is here
 
@@ -15,6 +15,9 @@ This is the only scenario of the first version, described in section 3 of the [d
 | [`api/operation.md`](api/operation.md) | The description of the supported operation: the request, the owner rule, the accepted group names, the refusals, and the sources |
 | [`api/NOTICE`](api/NOTICE) | The attribution for the saved part of the Backstage API |
 | [`tests/acceptance/`](tests/acceptance/README.md) | The independent examples: inputs, mock API responses, expected results and expected requests for both access versions |
+| [`tests/check.mjs`](tests/check.mjs) | The check: runs the examples against the built server through an MCP client |
+| [`tests/mock-api.mjs`](tests/mock-api.mjs) | The mock API of the check, which records every request |
+| [`tests/entry.mjs`](tests/entry.mjs) | The test entry point: starts the server against the mock API. Not part of a production start |
 
 ## The two access versions
 
@@ -46,6 +49,31 @@ The server was built and run with Node.js 22.6.0 and npm 10.8.2 on macOS. No oth
 - **The server speaks MCP over stdio.** An MCP host starts it as a child process with the command `node dist/main.js` and the variable `BACKSTAGE_TOKEN`. Start `node` directly: standard output carries only the protocol, and a wrapper such as an npm script writes its own lines there.
 - **Use a dedicated read-only token** of the catalog. The server cannot verify what a token is allowed to do.
 - **Everyone who starts the server with this configuration gets the same access.** The server does not check who is asking.
+
+## Check
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+The command builds the server and runs [`tests/check.mjs`](tests/check.mjs). The check needs no credentials and no network beyond the loopback address. It was run with Node.js 22.6.0 on macOS.
+
+1. It starts a mock API on the loopback address. The mock returns the prepared responses of the acceptance data and records every request.
+2. For each of the 17 examples it starts the built server as a new process and calls it with the MCP client of the SDK over protocol revision 2026-07-28.
+3. It compares the tool definition and the cache hints with `tool.json`, and every result and every recorded request with `expected.v1.json`. A result is compared twice: as the client returns it and as the server wrote it.
+4. It measures the tool definition and every result and compares the sizes with the limits of `tool.json`.
+5. It searches everything the server wrote to stdout and stderr for the markers of `canaries.json`. The fake token is one of them.
+
+The check prints one line for each example, the measured sizes and `The check passed.`, and ends with exit status 0. After any difference the exit status is 1, and the report names the example, the call and what differs. The report does not repeat values that the server produced.
+
+**The test entry point** [`tests/entry.mjs`](tests/entry.mjs) starts the same server code as `dist/main.js`, with three differences:
+
+- The address is `http://127.0.0.1` with the port of the mock API and the base path of `access.json`. Only this entry point permits HTTP.
+- The token is the fake one of the acceptance data. The entry point takes no address and no token from the environment.
+- The clock of the rate limit is set by the check, so the rate example does not wait a minute.
+
+**What the check does not cover:** the second access version, the limits of 5 seconds and 256 KiB, which have no example in the acceptance data, and a real catalog.
 
 ## When the server does not start
 

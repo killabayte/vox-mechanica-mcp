@@ -1,6 +1,6 @@
 # Acceptance data
 
-These files say what the server must do, written down before there is a server. A check (issue #4) will start the server, call it through a real MCP client and compare what it observes with these files.
+These files say what the server must do, written down before there is a server. The check [`../check.mjs`](../check.mjs) starts the server, calls it through a real MCP client and compares what it observes with these files. It runs the first access version. `expected.v2.json` waits for the second one.
 
 **The rule of independence.** The expectations are not derived from the contract `access.json` or from the code. The skill never creates or changes them. They change only by a decision of the owner.
 

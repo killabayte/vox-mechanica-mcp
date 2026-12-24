@@ -1,0 +1,412 @@
+/**
+ * The check of the server through MCP. Usage: `npm run check`.
+ *
+ * For every example of `tests/acceptance/examples.json` the check starts the
+ * built server as a process of its own through the test entry point, calls it
+ * with the MCP client of the SDK, and compares what it observes with the
+ * expectations of the first access version:
+ *
+ * - the protocol revision, the tool definition and the cache hints,
+ * - every result, as the client returns it and as the server wrote it,
+ * - every request that the mock API recorded,
+ * - the size of the definition and of every result,
+ * - everything the server wrote to stdout and stderr, searched for the markers.
+ *
+ * The expectations come only from the acceptance data. Nothing here uses the
+ * code of the server to work out what is right. A report names what differs
+ * and never repeats a value that the server produced.
+ */
+
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { startMockApi } from './mock-api.mjs';
+
+const REVISION = '2026-07-28';
+const REQUEST_TIMEOUT_MS = 10_000;
+/**
+ * The members a tool result may have. The SDK adds `resultType` and `_meta`
+ * on this revision, and the client drops `resultType` again. Both count
+ * towards the size.
+ */
+const RESULT_MEMBERS = ['content', 'structuredContent', 'isError', 'resultType', '_meta'];
+
+const acceptance = new URL('./acceptance/', import.meta.url);
+const load = (file) => JSON.parse(readFileSync(new URL(file, acceptance), 'utf8'));
+const examples = load('examples.json');
+const expected = load('expected.v1.json');
+const tool = load('tool.json');
+const canaries = load('canaries.json');
+
+const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+const bytes = (value) => Buffer.byteLength(JSON.stringify(value), 'utf8');
+const timesOf = (step) => step.times ?? 1;
+
+/**
+ * The stdio transport of the SDK, which also keeps everything the server
+ * process writes. The SDK does not give the process out, so this reads the
+ * field that holds it. The version of the SDK is pinned.
+ */
+class RecordingStdio extends StdioClientTransport {
+  #stdout = Buffer.alloc(0);
+  #stderr = Buffer.alloc(0);
+  #taken = 0;
+  /** The exit status or the signal, once the process has ended and both of its streams have closed. */
+  ended = Promise.resolve(undefined);
+
+  async start() {
+    await super.start();
+    const child = this._process;
+    if (!child?.stdout || !child.stderr) {
+      throw new Error('The transport of the SDK gives no access to the server process.');
+    }
+    child.stdout.on('data', (chunk) => {
+      this.#stdout = Buffer.concat([this.#stdout, chunk]);
+    });
+    child.stderr.on('data', (chunk) => {
+      this.#stderr = Buffer.concat([this.#stderr, chunk]);
+    });
+    // The SDK keeps a copy of stderr. Left unread, the copy would fill up and hold the stream back.
+    this.stderr?.resume();
+    this.ended = new Promise((resolve) => {
+      child.once('close', (status, signal) => resolve(status ?? signal));
+    });
+  }
+
+  /** The complete lines written to stdout since the last call of this method. */
+  takeLines() {
+    const lines = [];
+    for (;;) {
+      const end = this.#stdout.indexOf('\n', this.#taken);
+      if (end === -1) return lines;
+      lines.push(this.#stdout.toString('utf8', this.#taken, end));
+      this.#taken = end + 1;
+    }
+  }
+
+  get unfinishedLine() {
+    return this.#taken < this.#stdout.length;
+  }
+
+  get stdoutText() {
+    return this.#stdout.toString('utf8');
+  }
+
+  get stderrText() {
+    return this.#stderr.toString('utf8');
+  }
+}
+
+/** The acceptance data must name an expectation and a response for everything that is run. */
+function gapsInTheData() {
+  const gaps = [];
+  const ids = examples.examples.map((example) => example.id);
+  for (const id of Object.keys(expected.examples)) {
+    if (!ids.includes(id)) gaps.push(`expected.v1.json describes ${id}, which is not an example`);
+  }
+  for (const example of examples.examples) {
+    const want = expected.examples[example.id];
+    if (want === undefined) {
+      gaps.push(`${example.id} has no expectation`);
+    } else if (want.steps.length !== example.steps.length) {
+      gaps.push(`${example.id} has ${example.steps.length} step(s) and ${want.steps.length} expectation(s)`);
+    }
+    if (example.mock.body !== undefined && !existsSync(new URL(example.mock.body, acceptance))) {
+      gaps.push(`${example.id} names a response file that does not exist`);
+    }
+  }
+  return gaps;
+}
+
+/** True when the text is compact JSON of exactly this value. The order of members is free. */
+function isCompactJsonOf(text, value) {
+  try {
+    const parsed = JSON.parse(text);
+    return isDeepStrictEqual(parsed, value) && JSON.stringify(parsed) === text;
+  } catch {
+    return false;
+  }
+}
+
+/** How a tool result differs from its expectation, by the table of the acceptance README. */
+function resultDifferences(result, want) {
+  if (!isRecord(result)) return ['it is not a tool result'];
+  const found = [];
+  if (Object.keys(result).some((member) => !RESULT_MEMBERS.includes(member))) {
+    found.push('it has a member that a tool result does not have');
+  }
+  const block = Array.isArray(result.content) && result.content.length === 1 ? result.content[0] : undefined;
+  const text =
+    isRecord(block) && isDeepStrictEqual(Object.keys(block).sort(), ['text', 'type']) && block.type === 'text'
+      ? block.text
+      : undefined;
+  if (typeof text !== 'string') found.push('its content is not exactly one text block');
+
+  if (want.success !== undefined) {
+    if (result.isError !== undefined && result.isError !== false) found.push('it is marked as an error');
+    if (!isDeepStrictEqual(result.structuredContent, want.success)) {
+      found.push('its structured content is not the expected success');
+    }
+    if (typeof text === 'string' && !isCompactJsonOf(text, want.success)) {
+      found.push('its text is not the compact JSON of the expected success');
+    }
+  } else if (want.refusal !== undefined) {
+    const refusal = { code: want.refusal };
+    if (result.isError !== true) found.push('it is not marked as an error');
+    if (!isDeepStrictEqual(result.structuredContent, refusal)) {
+      found.push(`its structured content is not the refusal ${want.refusal}`);
+    }
+    if (typeof text === 'string' && text !== JSON.stringify(refusal)) {
+      found.push(`its text is not the refusal ${want.refusal}`);
+    }
+  } else if (want.rejected === true) {
+    if (result.isError !== true) found.push('it is not marked as an error');
+    if (result.structuredContent !== undefined) found.push('a rejection carries structured content');
+    if (typeof text === 'string' && !text.startsWith('Input validation error')) {
+      found.push('its text does not begin with "Input validation error"');
+    }
+  } else {
+    found.push('its expectation is none of success, refusal and rejected');
+  }
+  return found;
+}
+
+/** How the recorded requests differ from the expected ones, each written as `GET <path>`. */
+function requestDifferences(recorded, wanted) {
+  const found = [];
+  if (recorded.length !== wanted.length) {
+    found.push(`${recorded.length} API request(s) instead of ${wanted.length}`);
+  }
+  recorded.forEach((request, index) => {
+    const number = index + 1;
+    if (index < wanted.length && request.line !== wanted[index]) {
+      found.push(`API request ${number} is not ${wanted[index]}`);
+    }
+    if (!request.authorized) {
+      found.push(`API request ${number} does not carry exactly one Authorization header with the fake token`);
+    }
+    if (request.bodyBytes !== 0) found.push(`API request ${number} has a body`);
+  });
+  return found;
+}
+
+/** A failure of the client, named without the text that the server may have sent. */
+function nameOf(error) {
+  const code = isRecord(error) ? error.code : undefined;
+  return typeof code === 'string' || typeof code === 'number' ? `code ${code}` : 'no code';
+}
+
+/** One line for a difference that several calls of a step show. */
+function grouped(callProblems) {
+  const groups = new Map();
+  for (const { step, call, text } of callProblems) {
+    const key = `${step}\n${text}`;
+    groups.set(key, [...(groups.get(key) ?? []), call]);
+  }
+  return [...groups].map(([key, calls]) => {
+    const [step, text] = key.split('\n');
+    const others = calls.length > 1 ? ` and ${calls.length - 1} more` : '';
+    return `step ${step}, call ${calls[0]}${others}: ${text}`;
+  });
+}
+
+/** Runs one example against a fresh server process and returns what was observed. */
+async function runExample(example, mock, clockFile) {
+  const want = expected.examples[example.id];
+  const problems = [];
+  const callProblems = [];
+  const seen = { calls: 0, results: 0, largestResultBytes: 0, definitionBytes: 0, revision: false, definition: false };
+  const messages = [];
+  const takeMessages = () => {
+    const taken = [];
+    for (const line of transport.takeLines()) {
+      try {
+        taken.push(JSON.parse(line));
+      } catch {
+        problems.push('a line on stdout is not JSON');
+      }
+    }
+    messages.push(...taken);
+    return taken;
+  };
+
+  mock.prepare(example.mock);
+  writeFileSync(clockFile, '0');
+  const transport = new RecordingStdio({
+    command: process.execPath,
+    args: [fileURLToPath(new URL('./entry.mjs', import.meta.url))],
+    env: { VOX_TEST_API_PORT: String(mock.port), VOX_TEST_CLOCK_FILE: clockFile },
+    stderr: 'pipe',
+  });
+  const client = new Client({ name: 'vox-check', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
+  let requestsCompared = 0;
+
+  try {
+    await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS });
+    takeMessages();
+    seen.revision = client.getNegotiatedProtocolVersion() === REVISION;
+    if (!seen.revision) problems.push(`the protocol revision is not ${REVISION}`);
+
+    await client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS });
+    const listed = takeMessages();
+    const list = listed.length === 1 && isRecord(listed[0].result) ? listed[0].result : undefined;
+    if (list === undefined) {
+      problems.push(`the server wrote ${listed.length} message(s) for tools/list, not one result`);
+    } else {
+      const sameTools = isDeepStrictEqual(list.tools, tool.tools);
+      const sameHints = isDeepStrictEqual({ ttlMs: list.ttlMs, cacheScope: list.cacheScope }, tool.cacheHints);
+      if (!sameTools) problems.push('the tools of tools/list differ from tool.json');
+      if (!sameHints) problems.push('the cache hints of tools/list differ from tool.json');
+      seen.definition = sameTools && sameHints;
+      seen.definitionBytes = bytes(Array.isArray(list.tools) ? list.tools[0] ?? null : null);
+      if (seen.definitionBytes > tool.sizeLimits.toolDefinitionBytes) {
+        problems.push(
+          `the tool definition takes ${seen.definitionBytes} bytes, over the limit of ${tool.sizeLimits.toolDefinitionBytes}`,
+        );
+      }
+    }
+
+    calls: for (const [stepIndex, step] of example.steps.entries()) {
+      const wantStep = want.steps[stepIndex];
+      for (let repeat = 0; repeat < timesOf(step); repeat++) {
+        const differs = (text) => callProblems.push({ step: stepIndex + 1, call: repeat + 1, text });
+        writeFileSync(clockFile, String((step.atMs ?? 0) + repeat * (step.everyMs ?? 0)));
+        seen.calls++;
+
+        let returned;
+        let failure;
+        try {
+          returned = await client.callTool(
+            { name: tool.tools[0].name, arguments: step.arguments },
+            { timeout: REQUEST_TIMEOUT_MS },
+          );
+        } catch (error) {
+          failure = error;
+        }
+
+        // The result as the server wrote it decides. The client may drop members that it does not know.
+        const written = takeMessages();
+        const onStdout = [];
+        if (written.length !== 1 || !isRecord(written[0].result)) {
+          differs(`the server wrote ${written.length} message(s), not one result`);
+        } else {
+          seen.results++;
+          onStdout.push(...resultDifferences(written[0].result, wantStep.result));
+          for (const difference of onStdout) differs(`the result: ${difference}`);
+          const size = bytes(written[0].result);
+          seen.largestResultBytes = Math.max(seen.largestResultBytes, size);
+          if (size > tool.sizeLimits.toolResultBytes) {
+            differs(`the result takes ${size} bytes, over the limit of ${tool.sizeLimits.toolResultBytes}`);
+          }
+        }
+        // The result as the client returns it. A difference that the line above already names is not repeated.
+        if (returned !== undefined) {
+          for (const difference of resultDifferences(returned, wantStep.result)) {
+            if (!onStdout.includes(difference)) differs(`the result as the client returns it: ${difference}`);
+          }
+        }
+
+        for (const difference of requestDifferences(mock.requests.slice(requestsCompared), wantStep.requestsPerCall)) {
+          differs(difference);
+        }
+        requestsCompared = mock.requests.length;
+
+        if (failure !== undefined) {
+          differs(`the client returned no result (${nameOf(failure)}), and the example stopped here`);
+          break calls;
+        }
+      }
+    }
+  } catch (error) {
+    problems.push(`the run stopped early (${nameOf(error)})`);
+  } finally {
+    await client.close().catch(() => {});
+    await transport.close().catch(() => {});
+  }
+
+  // The process has ended and both of its streams have closed: nothing more can arrive.
+  const status = await transport.ended;
+  if (status === undefined) problems.push('the server process did not start');
+  else if (status !== 0) problems.push(`the server process ended with status ${status}`);
+  if (takeMessages().length > 0 || transport.unfinishedLine) {
+    problems.push('the server wrote to stdout outside its answers');
+  }
+
+  // Every request up to the last call was compared with that call. The rest of the log must be empty.
+  if (mock.requests.length > requestsCompared) {
+    problems.push(`${mock.requests.length - requestsCompared} API request(s) arrived after the last call returned`);
+  }
+  if (mock.requests.length !== want.apiRequestsInTotal) {
+    problems.push(`${mock.requests.length} API request(s) in total instead of ${want.apiRequestsInTotal}`);
+  }
+  if (mock.redirectRequests.length !== want.redirectTargetRequests) {
+    problems.push(
+      `${mock.redirectRequests.length} request(s) at the redirect destination instead of ${want.redirectTargetRequests}`,
+    );
+  }
+
+  // The decoded messages are searched too, so that an escaped spelling cannot hide a marker.
+  const decoded = JSON.stringify(messages);
+  for (const needle of [canaries.prefix, ...canaries.phrases]) {
+    if (transport.stdoutText.includes(needle)) problems.push(`"${needle}" appears on stdout`);
+    else if (decoded.includes(needle)) problems.push(`"${needle}" appears on stdout in an escaped spelling`);
+    if (transport.stderrText.includes(needle)) problems.push(`"${needle}" appears on stderr`);
+  }
+
+  return { problems: [...grouped(callProblems), ...new Set(problems)], ...seen };
+}
+
+async function main() {
+  const gaps = gapsInTheData();
+  if (gaps.length > 0) {
+    for (const gap of gaps) console.log(`- ${gap}`);
+    console.log('The check failed: the acceptance data are incomplete.');
+    return false;
+  }
+
+  const total = { failed: 0, problems: 0, calls: 0, results: 0, revision: 0, definition: 0 };
+  let definitionBytes = 0;
+  let largest = { bytes: 0, id: '' };
+  const directory = mkdtempSync(join(tmpdir(), 'vox-check-'));
+  let mock;
+  try {
+    mock = await startMockApi({ authorization: examples.authorization, acceptance });
+    for (const example of examples.examples) {
+      const run = await runExample(example, mock, join(directory, 'clock'));
+      console.log(`${run.problems.length === 0 ? 'ok    ' : 'FAILED'}  ${example.id}`);
+      for (const problem of run.problems) console.log(`        - ${problem}`);
+      if (run.problems.length > 0) total.failed++;
+      total.problems += run.problems.length;
+      total.calls += run.calls;
+      total.results += run.results;
+      total.revision += run.revision ? 1 : 0;
+      total.definition += run.definition ? 1 : 0;
+      definitionBytes = Math.max(definitionBytes, run.definitionBytes);
+      if (run.largestResultBytes > largest.bytes) largest = { bytes: run.largestResultBytes, id: example.id };
+    }
+  } finally {
+    mock?.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+
+  const count = examples.examples.length;
+  const scheduled = examples.examples.flatMap((example) => example.steps).reduce((sum, step) => sum + timesOf(step), 0);
+  console.log('');
+  console.log(`Examples: ${count - total.failed} of ${count} agree. Tool calls: ${total.calls} of ${scheduled}. Results on stdout: ${total.results}.`);
+  console.log(`Fresh starts: ${count}. Revision ${REVISION} on ${total.revision}. The expected tool definition and cache hints on ${total.definition}.`);
+  console.log(`Tool definition: ${definitionBytes} bytes, limit ${tool.sizeLimits.toolDefinitionBytes}.`);
+  console.log(`Largest tool result: ${largest.bytes} bytes, limit ${tool.sizeLimits.toolResultBytes}, in ${largest.id || 'no example'}.`);
+  console.log(total.problems === 0 ? 'The check passed.' : `The check failed: ${total.problems} problem(s).`);
+  return total.problems === 0;
+}
+
+process.exitCode = 1;
+try {
+  if (await main()) process.exitCode = 0;
+} catch (error) {
+  console.log(`The check failed: it could not run (${error instanceof Error ? error.message : 'unexpected error'}).`);
+}
