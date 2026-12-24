@@ -2,9 +2,9 @@
 
 *Describe it. Forge it. Own it.*
 
-Vox Mechanica MCP is a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The first scenario is checked in Claude Code. A run of the same skill in Codex is planned separately.
+Vox Mechanica MCP is planned as a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The first planned end-to-end check of the skill is one scenario in Claude Code. A run of the same skill in Codex is planned separately.
 
-**Project status.** The repository holds the design of version 0.5 and the [acceptance data](examples/backstage-owner/README.md) of the first scenario. There is no code yet. The first goal is one working scenario, described below.
+**Project status.** The repository holds the design of version 0.5 and, for the first scenario, the [acceptance data and a minimal server](examples/backstage-owner/README.md). The check through MCP, the access card, the template and the skill do not exist yet. The first goal is one working scenario, described below.
 
 ## Why
 

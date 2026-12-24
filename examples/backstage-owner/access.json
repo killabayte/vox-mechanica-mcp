@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "server": "payments-catalog",
+  "upstream": {
+    "baseUrl": "https://catalog.example.org/api/catalog",
+    "tokenEnv": "BACKSTAGE_TOKEN"
+  },
+  "tools": {
+    "get_service_owner": {
+      "purpose": "Routing incidents of payment services",
+      "description": "Find the team that owns a service by its exact name. If the team is unavailable, say so and do not guess.",
+      "operation": "GetEntityByName",
+      "source": {
+        "file": "api/backstage-catalog.openapi.yaml",
+        "operationId": "GetEntityByName"
+      },
+      "allow": [
+        {
+          "service": "checkout",
+          "reason": "The on-call engineers handle checkout incidents"
+        }
+      ],
+      "output": [
+        "service",
+        "ownerTeam"
+      ],
+      "refusals": {
+        "outsideAllowList": "NOT_ALLOWED",
+        "noMatchingEntityOrTeam": "OWNER_UNAVAILABLE",
+        "upstreamFailure": "SOURCE_UNAVAILABLE"
+      }
+    }
+  }
+}

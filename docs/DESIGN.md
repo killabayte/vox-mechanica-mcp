@@ -1,6 +1,6 @@
 # Vox Mechanica MCP · Design
 
-**Version 0.5 · 24 December 2026 · Design only, nothing is implemented yet**
+**Version 0.5 · 24 December 2026 · Implemented so far: the acceptance data and a minimal server of the first scenario**
 
 [Competitors and chosen features](COMPETITORS.md) · [ADR-002: why design 0.3 was cut down, and the decisions of 0.5](ADR-002.md)
 
@@ -156,13 +156,13 @@ One file holds the access decisions. The format is JSON with a closed schema: an
 | Field | Meaning |
 |---|---|
 | `version` | Version of the format. Now 1 |
-| `server` | The server name that the MCP client sees |
-| `upstream.baseUrl` | Reviewed HTTPS address without credentials, query or fragment. The token is sent there |
+| `server` | The server name that the MCP client sees. 1 to 32 characters: lower-case Latin letters, digits and hyphens, beginning and ending with a letter or digit |
+| `upstream.baseUrl` | Reviewed HTTPS address without credentials, query or fragment, written exactly as it is used and without a trailing slash. The token is sent there |
 | `upstream.tokenEnv` | Fixed to `BACKSTAGE_TOKEN` for this operation. The contract contains no token |
-| `purpose` | Why people need the tool |
+| `purpose` | Why people need the tool. One line |
 | `description` | Reviewed tool description, by which the model chooses the tool. One line of 1 to 160 printable ASCII characters |
-| `operation`, `source` | The API operation and its place in the saved copy of the documentation |
-| `allow` | The allowed objects. Each has its reason written down |
+| `operation`, `source` | The API operation and its place in the saved copy of the documentation. `source.file` is one line |
+| `allow` | The allowed objects. Each entry contains a valid service name and a reason of one line. Service names are unique |
 | `output` | The fields that go to the agent |
 | `refusals` | The refusal conditions and their codes. For the supported operation this set is fixed |
 
@@ -208,11 +208,11 @@ The server exposes one tool with one argument. Its definition comes from the rev
 
 The tool declares `readOnlyHint: true`. This is a hint to the client. The server enforces access independently.
 
-The output schema permits exactly two forms, a success with `service` and `ownerTeam`, or a refusal with `code`. A refusal sets `isError` to `true`. Each success or refusal carries structured data and one text block containing the same compact JSON. Invalid arguments are rejected by the SDK before the tool runs and do not produce either form of tool output.
+The output schema permits exactly two forms, a success with `service` and `ownerTeam`, or a refusal with `code`. A refusal sets `isError` to `true`. Each success or refusal carries structured data and one text block containing the same compact JSON. Invalid arguments are rejected by the SDK before the tool runs and do not produce either form of tool output. The rejection carries one fixed sentence, so its size does not depend on the arguments.
 
 The tool list uses `ttlMs: 0` and `cacheScope: "private"`.
 
-The tool definition is limited to 2,048 bytes and each tool result to 512 bytes. The check measures compact UTF-8 JSON, excluding the JSON-RPC envelope. These measurements do not predict the number of tokens a host puts into context. Both limits are design targets until the first measurement.
+The tool definition is limited to 2,048 bytes and each tool result to 512 bytes. Both limits apply to compact UTF-8 JSON, excluding the JSON-RPC envelope. The automated check planned for issue #4 will measure them. With SDK 2.6.0 on revision 2026-07-28, every result carries the server name and version, and they count towards its size. That is why the contract limits the length of the server name. These measurements do not predict the number of tokens a host puts into context.
 
 The server keeps to MCP revision 2026-07-28 over stdio. gRPC is not a standard MCP transport, and it reduces bytes on the wire, not what the model reads. The sources are in the [review](COMPETITORS.md).
 
