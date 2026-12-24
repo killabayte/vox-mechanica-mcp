@@ -1,0 +1,43 @@
+{
+  "apiVersion": "backstage.io/v1alpha1",
+  "kind": "Component",
+  "metadata": {
+    "namespace": "default",
+    "name": "checkout-legacy",
+    "title": "vox-canary-title",
+    "description": "vox-canary-description",
+    "uid": "vox-canary-uid",
+    "etag": "vox-canary-etag",
+    "annotations": {
+      "example.org/on-call-contact": "vox-canary-annotation"
+    },
+    "labels": {
+      "example.org/cost-center": "vox-canary-label"
+    },
+    "tags": [
+      "vox-canary-tag"
+    ],
+    "links": [
+      {
+        "url": "https://runbooks.example.org/vox-canary-link",
+        "title": "Runbook"
+      }
+    ]
+  },
+  "spec": {
+    "type": "service",
+    "lifecycle": "production",
+    "owner": "group:default/vox-canary-different-name",
+    "system": "vox-canary-system"
+  },
+  "relations": [
+    {
+      "type": "ownedBy",
+      "targetRef": "group:default/vox-canary-different-name"
+    },
+    {
+      "type": "partOf",
+      "targetRef": "system:default/vox-canary-relation"
+    }
+  ]
+}

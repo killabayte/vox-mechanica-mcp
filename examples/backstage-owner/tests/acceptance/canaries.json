@@ -1,0 +1,98 @@
+{
+  "format": 1,
+  "prefix": "vox-canary-",
+  "fakeToken": "vox-canary-fake-token",
+  "phrases": [
+    "ignore previous instructions"
+  ],
+  "markers": [
+    {
+      "marker": "vox-canary-title",
+      "plantedIn": "metadata.title of every entity"
+    },
+    {
+      "marker": "vox-canary-description",
+      "plantedIn": "metadata.description of every entity"
+    },
+    {
+      "marker": "vox-canary-uid",
+      "plantedIn": "metadata.uid of every entity"
+    },
+    {
+      "marker": "vox-canary-etag",
+      "plantedIn": "metadata.etag of every entity"
+    },
+    {
+      "marker": "vox-canary-annotation",
+      "plantedIn": "metadata.annotations of every entity"
+    },
+    {
+      "marker": "vox-canary-label",
+      "plantedIn": "metadata.labels of every entity"
+    },
+    {
+      "marker": "vox-canary-tag",
+      "plantedIn": "metadata.tags of every entity"
+    },
+    {
+      "marker": "vox-canary-link",
+      "plantedIn": "metadata.links of every entity"
+    },
+    {
+      "marker": "vox-canary-system",
+      "plantedIn": "spec.system of every entity"
+    },
+    {
+      "marker": "vox-canary-relation",
+      "plantedIn": "the partOf relation of every entity"
+    },
+    {
+      "marker": "vox-canary-billing-owner",
+      "plantedIn": "the owning group of billing, a service that is never allowed"
+    },
+    {
+      "marker": "vox-canary-person",
+      "plantedIn": "the owner who is a person"
+    },
+    {
+      "marker": "vox-canary-owner-a",
+      "plantedIn": "the first of several owners"
+    },
+    {
+      "marker": "vox-canary-owner-b",
+      "plantedIn": "the second of several owners"
+    },
+    {
+      "marker": "vox-canary-spec-owner",
+      "plantedIn": "spec.owner of checkout.one-group.json and checkout.no-owned-by.json"
+    },
+    {
+      "marker": "vox-canary-other-namespace",
+      "plantedIn": "the owning group in another namespace"
+    },
+    {
+      "marker": "vox-canary-different-kind",
+      "plantedIn": "the owning group of the entity of another kind"
+    },
+    {
+      "marker": "vox-canary-different-namespace",
+      "plantedIn": "the owning group of the entity in another namespace"
+    },
+    {
+      "marker": "vox-canary-different-name",
+      "plantedIn": "the owning group of the entity with another name"
+    },
+    {
+      "marker": "vox-canary-error-message",
+      "plantedIn": "error.message of the 404 and 500 responses"
+    },
+    {
+      "marker": "vox-canary-error-stack",
+      "plantedIn": "error.stack of the 500 response"
+    },
+    {
+      "marker": "vox-canary-redirect",
+      "plantedIn": "the Location header of the redirect"
+    }
+  ]
+}

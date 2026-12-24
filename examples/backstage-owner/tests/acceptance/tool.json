@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "tools": [
+    {
+      "name": "get_service_owner",
+      "description": "Find the team that owns a service by its exact name. If the team is unavailable, say so and do not guess.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Exact name of the service in the catalog.",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "anyOf": [
+          {
+            "properties": {
+              "service": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63,
+                "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+              },
+              "ownerTeam": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63,
+                "pattern": "^[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*$"
+              }
+            },
+            "required": [
+              "service",
+              "ownerTeam"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "RATE_LIMITED",
+                  "NOT_ALLOWED",
+                  "OWNER_UNAVAILABLE",
+                  "SOURCE_UNAVAILABLE"
+                ]
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    }
+  ],
+  "cacheHints": {
+    "ttlMs": 0,
+    "cacheScope": "private"
+  },
+  "sizeLimits": {
+    "toolDefinitionBytes": 2048,
+    "toolResultBytes": 512
+  }
+}

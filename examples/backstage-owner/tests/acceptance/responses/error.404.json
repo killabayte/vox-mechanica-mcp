@@ -1,0 +1,13 @@
+{
+  "error": {
+    "name": "NotFoundError",
+    "message": "vox-canary-error-message"
+  },
+  "request": {
+    "method": "GET",
+    "url": "/api/catalog/entities/by-name/component/default/checkout"
+  },
+  "response": {
+    "statusCode": 404
+  }
+}
