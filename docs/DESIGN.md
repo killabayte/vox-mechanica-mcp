@@ -196,7 +196,7 @@ Response 404 means `OWNER_UNAVAILABLE`. There are no repeated requests.
 
 A refusal before the request and a result that cannot be shown after the request are different cases. They have different codes and different expectations of the number of requests.
 
-This is the subset of group names that Vox accepts. Its compatibility with the documented Backstage naming rules must be confirmed when the acceptance data is prepared in issue #2.
+This is the subset of group names that Vox accepts. It is the same set of names as the default naming rule of Backstage, as the [description of the operation](../examples/backstage-owner/api/operation.md) records. A catalog configured with a wider rule can hold group names outside this set, and the server refuses them.
 
 **Who gets the access.** Everyone who starts the server with the same configuration gets the same rights. The server does not provide different rights for different users. If they are required, the skill says so in the interview, and the answer is sought at a gateway in front of the server.
 
@@ -208,7 +208,7 @@ The server exposes one tool with one argument. Its definition comes from the rev
 
 The tool declares `readOnlyHint: true`. This is a hint to the client. The server enforces access independently.
 
-The output schema permits exactly two forms, a success with `service` and `ownerTeam`, or a refusal with `code`. A refusal sets `isError` to `true`. Each result carries structured data and one text block containing the same compact JSON.
+The output schema permits exactly two forms, a success with `service` and `ownerTeam`, or a refusal with `code`. A refusal sets `isError` to `true`. Each success or refusal carries structured data and one text block containing the same compact JSON. Invalid arguments are rejected by the SDK before the tool runs and do not produce either form of tool output.
 
 The tool list uses `ttlMs: 0` and `cacheScope: "private"`.
 

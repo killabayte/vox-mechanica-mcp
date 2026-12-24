@@ -1,0 +1,7 @@
+Backstage
+Copyright 2020 The Backstage Authors
+
+The file backstage-catalog.openapi.yaml in this directory is an excerpt of
+plugins/catalog-backend/src/schema/openapi.yaml from
+https://github.com/backstage/backstage, used under the Apache License,
+Version 2.0. The header of that file states the revision and the changes.

@@ -1,0 +1,268 @@
+{
+  "format": 1,
+  "accessVersion": 2,
+  "allow": [
+    "checkout",
+    "ledger"
+  ],
+  "examples": {
+    "checkout-one-group": {
+      "steps": [
+        {
+          "result": {
+            "success": {
+              "service": "checkout",
+              "ownerTeam": "payments-platform"
+            }
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "ledger-one-group": {
+      "steps": [
+        {
+          "result": {
+            "success": {
+              "service": "ledger",
+              "ownerTeam": "ledger-core"
+            }
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/ledger"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "billing-not-allowed": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "NOT_ALLOWED"
+          },
+          "requestsPerCall": []
+        }
+      ],
+      "apiRequestsInTotal": 0,
+      "redirectTargetRequests": 0
+    },
+    "invalid-empty-name": {
+      "steps": [
+        {
+          "result": {
+            "rejected": true
+          },
+          "requestsPerCall": []
+        }
+      ],
+      "apiRequestsInTotal": 0,
+      "redirectTargetRequests": 0
+    },
+    "invalid-extra-field": {
+      "steps": [
+        {
+          "result": {
+            "rejected": true
+          },
+          "requestsPerCall": []
+        }
+      ],
+      "apiRequestsInTotal": 0,
+      "redirectTargetRequests": 0
+    },
+    "owner-is-person": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "OWNER_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "several-owners": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "OWNER_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "no-owned-by-relation": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "OWNER_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "group-in-other-namespace": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "OWNER_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "different-entity-kind": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "OWNER_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "different-entity-namespace": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "OWNER_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "different-entity-name": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "OWNER_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "not-found-404": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "OWNER_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "error-500": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "SOURCE_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "group-name-instruction": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "OWNER_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "redirect": {
+      "steps": [
+        {
+          "result": {
+            "refusal": "SOURCE_UNAVAILABLE"
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 1,
+      "redirectTargetRequests": 0
+    },
+    "rate-limit": {
+      "steps": [
+        {
+          "result": {
+            "success": {
+              "service": "checkout",
+              "ownerTeam": "payments-platform"
+            }
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        },
+        {
+          "result": {
+            "refusal": "RATE_LIMITED"
+          },
+          "requestsPerCall": []
+        },
+        {
+          "result": {
+            "success": {
+              "service": "checkout",
+              "ownerTeam": "payments-platform"
+            }
+          },
+          "requestsPerCall": [
+            "GET /api/catalog/entities/by-name/component/default/checkout"
+          ]
+        }
+      ],
+      "apiRequestsInTotal": 61,
+      "redirectTargetRequests": 0
+    }
+  }
+}

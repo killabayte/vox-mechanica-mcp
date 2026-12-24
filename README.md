@@ -4,7 +4,7 @@
 
 Vox Mechanica MCP is a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The first scenario is checked in Claude Code. A run of the same skill in Codex is planned separately.
 
-**Project status.** The repository holds the design of version 0.5. There is no code yet. The first goal is one working scenario, described below.
+**Project status.** The repository holds the design of version 0.5 and the [acceptance data](examples/backstage-owner/README.md) of the first scenario. There is no code yet. The first goal is one working scenario, described below.
 
 ## Why
 
