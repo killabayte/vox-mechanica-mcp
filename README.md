@@ -2,53 +2,64 @@
 
 *Describe it. Forge it. Own it.*
 
-Vox Mechanica MCP — навык (skill), который помогает договориться о том, что разрешено агенту, и собирает самостоятельный MCP-сервер с проверками этих ограничений. Первый сценарий проверяем в Claude Code. Проверка того же навыка в Codex запланирована отдельно.
+Vox Mechanica MCP is a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The first scenario is checked in Claude Code. A run of the same skill in Codex is planned separately.
 
-**Состояние проекта.** В репозитории находится дизайн версии 0.4. Кода ещё нет. Первая цель — один работающий сценарий, описанный ниже.
+**Project status.** The repository holds the design of version 0.5. There is no code yet. The first goal is one working scenario, described below.
 
-## Зачем
+## Why
 
-Многие инструменты собирают MCP-сервер по описанию или спецификации OpenAPI. Для конкретной задачи команде ещё нужно определить, какие операции, объекты и данные разрешить агенту. Vox Mechanica начинает с вопроса «что агенту можно» и оставляет команде три вещи, которые можно прочитать и проверить.
+Many tools build an MCP server from a description or from an OpenAPI specification. For a concrete task the team still has to decide which operations, objects and data to allow the agent. Vox Mechanica starts from the question "what may the agent do" and leaves the team three things that can be read and checked.
 
-| Что получает команда | Зачем |
+| What the team gets | What for |
 |---|---|
-| `access.json` | Одно место, где записано, что доступно агенту |
-| `ACCESS.md` | То же самое обычными словами, на один экран. Изменение прав видно как diff этой карточки |
-| Сервер и его проверка | Сервер работает без модели и без навыка. Проверка показывает, что запрещённый сервис не вызывает запроса к API, а в ответ попадают только согласованные данные |
+| `access.json` | One place where it is written what is available to the agent |
+| `ACCESS.md` | The same in plain words, on one screen. A change of rights is visible as a diff of this card |
+| The server and its check | The server works without a model and without the skill. The check shows that a forbidden service causes no API request and that only the agreed data gets into the answer |
 
-## Пример
+## Small and limited by default
 
-> «Дежурным по платежам нужно узнать, какая команда отвечает за checkout. Вот документация нашего Backstage. Персональные данные показывать нельзя».
+- Vox Mechanica builds small MCP servers with explicit access limits.
+- Review the allowed services, destination and returned fields on one screen.
+- Check refusals, outgoing requests and data leakage against a recording mock API.
+- Keep tool definitions and results within measured byte budgets.
+- Every change of access goes through the same checks.
 
-1. Навык читает документацию и замечает, что владельцем сервиса в Backstage может быть человек. Он спрашивает, как поступить в этом случае.
-2. Вы решаете: отвечать только про `checkout`, возвращать имя сервиса и команды, человека не показывать.
-3. Навык записывает решения в `access.json`, собирает сервер с одним инструментом `get_service_owner` и запускает проверку.
-4. Через неделю вы просите добавить `ledger`. Ревьюер видит, что именно изменилось в правах.
+These protections need no setting. The design lists [each risk, what the server does about it and what checks it](docs/DESIGN.md#52-protections-and-what-checks-them).
+
+## Example
+
+> "The payments on-call engineers need to find out which team is responsible for checkout. Here is the documentation of our Backstage. Personal data must not be shown."
+
+1. The skill reads the documentation and notices that the owner of a service in Backstage can be a person. It asks what to do in that case.
+2. You allow only `checkout` and agree to return the service name and the owning group's identifier. A person is never returned as the owner. You accept that the group identifier itself may contain personal data.
+3. The skill writes the decisions into `access.json`, builds a server with one tool, `get_service_owner`, and runs the check.
+4. A week later you ask to add `ledger`. The reviewer sees what exactly changed in the rights.
 
 ```diff
-  Инструмент     get_service_owner
-  Сервисы        checkout — дежурные отвечают за инциденты checkout
-+                ledger — дежурные приняли ответственность за ledger
-  Возвращает     service, ownerTeam
+  Tool         get_service_owner
+  Services     checkout — the on-call engineers handle checkout incidents
++              ledger — the on-call engineers have taken responsibility for ledger
+  Request      GET /entities/by-name/component/default/{service}
 ```
 
-## Границы
+## Limits
 
-- Только чтение. Один язык — TypeScript. Запуск через stdio.
-- Все, кто запускает сервер с одной конфигурацией, получают одинаковые права. Разные права для разных пользователей — задача шлюза перед сервером.
-- Проверка показывает поведение на согласованных примерах. Полным доказательством безопасности она не является.
-- Первая версия поддерживает одну операцию одного API. Переносимость на другие API ещё предстоит проверить.
+- Read only. One language, TypeScript. Started over stdio.
+- Everyone who starts the server with the same configuration gets the same rights. Different rights for different users are a task for a gateway in front of the server.
+- The check shows the behaviour on the agreed examples. It is not a complete proof of security.
+- The server runs with the rights of the user who starts it. Vox does not isolate malicious code, verify what the token is allowed to do or protect against a malicious host.
+- The first version supports one operation of one API. Portability to other APIs is still to be checked.
 
-## Документы
+## Documents
 
-| Документ | Что в нём искать |
+| Document | What to look for in it |
 |---|---|
-| [Дизайн](docs/DESIGN.md) | Сценарий, устройство, контракт, проверки и критерий готовности первой версии |
-| [Конкуренты](docs/COMPETITORS.md) | Что есть на рынке и какие возможности мы берём |
-| [ADR-002](docs/ADR-002.md) | Почему дизайн 0.3 сокращён и какие варианты рассмотрены |
+| [Design](docs/DESIGN.md) | The scenario, how it works, the contract, context size, protections, the checks and when the first version is done |
+| [Competitors](docs/COMPETITORS.md) | What is on the market, which features we take, and what we found about gRPC, context size and security |
+| [ADR-002](docs/ADR-002.md) | Why design 0.3 was cut down, which options were considered, and the decisions of 0.5 |
 
-Задачи ведутся в [GitHub Issues](https://github.com/killabayte/vox-mechanica-mcp/issues).
+The tasks are kept in [GitHub Issues](https://github.com/killabayte/vox-mechanica-mcp/issues).
 
-## Что хранится в репозитории
+## What is kept in the repository
 
-Здесь лежат материалы самого навыка. Собранные серверы остаются у их владельцев. Документация заказчиков, учётные данные и закрытые конфигурации в этот репозиторий не входят.
+The materials of the skill itself are here. Built servers stay with their owners. Customers' documentation, credentials and private configurations do not belong in this repository.
