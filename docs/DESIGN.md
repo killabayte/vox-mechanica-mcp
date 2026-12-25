@@ -6,7 +6,7 @@
 
 ## 1. Idea
 
-Vox Mechanica MCP is a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The first scenario is checked in Claude Code. A run of the same skill in Codex is planned separately.
+Vox Mechanica MCP is a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The first scenario is checked in Claude Code and, with the unchanged skill, in Codex.
 
 The model takes part only when the project is prepared or changed. The finished server works without a model and without the skill.
 
