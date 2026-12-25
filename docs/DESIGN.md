@@ -355,7 +355,8 @@ After that the work stops, and the owner decides whether going further is justif
 **Limits of the proof**
 
 - The check shows the behaviour on the agreed examples. It is not a complete proof of security.
-- The server is checked against a mock API. Work with a real Backstage is a separate task.
+- The check runs against a mock API. The server was also run once against a real Backstage, version 1.58.0, installed locally with synthetic entities. The [record](BACKSTAGE.md) confirms the route, the authorization, the structure of an entity and the owner rule for that version, and nothing about another catalog.
+- `ownerTeam` names the target of an ownership relation. It does not establish that the group exists: the catalog writes the relation whether or not it holds such a group.
 - A group name can itself contain personal data. The server promises only which fields the values are taken from, what form they have and which examples were checked.
 - Success on one API confirms the approach for one case. Shared mechanisms will appear after a second, different API.
 - The process runs with the user's operating-system rights. Vox does not isolate malicious code, verify token privileges or protect against a malicious host.

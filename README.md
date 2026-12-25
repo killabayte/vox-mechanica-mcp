@@ -4,7 +4,7 @@
 
 Vox Mechanica MCP is a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The skill was checked end to end on one scenario, in Claude Code and, unchanged, in Codex.
 
-**Project status.** The first version exists and covers one scenario, described below. The repository holds the design of version 0.5, the [skill](skills/vox-mechanica/SKILL.md), its [project template](skills/vox-mechanica/template/README.md) and the [record of the end-to-end demonstration](docs/DEMONSTRATION.md): Claude Code prepared the server of the scenario with the skill and widened its access in a new conversation, and both projects passed the check without repair by hand. Codex then did the same with the unchanged skill.
+**Project status.** The first version exists and covers one scenario, described below. The repository holds the design of version 0.5, the [skill](skills/vox-mechanica/SKILL.md), its [project template](skills/vox-mechanica/template/README.md) and the [record of the end-to-end demonstration](docs/DEMONSTRATION.md): Claude Code prepared the server of the scenario with the skill and widened its access in a new conversation, and both projects passed the check without repair by hand. Codex then did the same with the unchanged skill. The server was also run against a real Backstage, version 1.58.0, installed locally with synthetic entities: the [record](docs/BACKSTAGE.md) confirms the route, the authorization, the structure of an entity and the owner rule.
 
 ## Why
 
@@ -91,6 +91,7 @@ These two lines are options, not a whole command. The demonstration ran without 
 
 ## Limits
 
+- **`ownerTeam` names the target of an ownership relation in the catalog. It does not establish that the group exists.** Backstage writes the relation from the owner that a service names, whether or not it holds such a group, and the server makes one request and does not ask for the group. The name comes in lower case, as the catalog writes references. Both were [observed with a real Backstage](docs/BACKSTAGE.md#limits-found).
 - Read only. One language, TypeScript. Started over stdio.
 - Everyone who starts the server with the same configuration gets the same rights. Different rights for different users are a task for a gateway in front of the server.
 - The check shows the behaviour on the agreed examples. It is not a complete proof of security.
@@ -106,6 +107,7 @@ These two lines are options, not a whole command. The demonstration ran without 
 | [Skill](skills/vox-mechanica/SKILL.md) | The instructions that Claude Code follows: the interview, a new server, a change of access |
 | [Project template](skills/vox-mechanica/template/README.md) | The server, its start, the check and the access card, as every made project has them |
 | [Demonstration](docs/DEMONSTRATION.md) | What the two conversations of the first scenario did in Claude Code and in Codex, what was checked independently and what the record does not show |
+| [Real Backstage](docs/BACKSTAGE.md) | What a locally installed Backstage answered to the unchanged server, how to repeat the run, what differs from the mock API and which limits were found |
 | [Competitors](docs/COMPETITORS.md) | What is on the market, which features we take, and what we found about gRPC, context size and security |
 | [ADR-002](docs/ADR-002.md) | Why design 0.3 was cut down, which options were considered, and the decisions of 0.5 |
 

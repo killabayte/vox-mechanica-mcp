@@ -15,6 +15,8 @@ These files say what the server must do, written down before there is a server. 
 | [`canaries.json`](canaries.json) | The markers hidden in the mock responses, and the fake token |
 | [`responses/`](responses) | The synthetic responses of the mock API |
 
+**The synthetic responses and a real catalog.** The members of an entity, of a relation and of an error answer are the ones that Backstage 1.58.0 sent in a [run against a real catalog](https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/BACKSTAGE.md). In an error answer `request.url` is relative to the plugin, as observed for the answers 401, 403 and 404. For `error.500.json` this is an inference: a real answer 500 was not observed. Two things differ from a real catalog on purpose. In selected responses, `checkout.one-group.json` among them, `spec.owner` names another group than the `ownedBy` relation, to establish which of the two the server reads. A real catalog derives the relation from `spec.owner`. And markers are planted in fields that the server must not return.
+
 ## An example
 
 Every example in `examples.json` has an `id`, the row of the design table it stands for (`designRow`), one `mock` answer and a list of `steps`.

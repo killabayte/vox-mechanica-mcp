@@ -14,7 +14,7 @@ Everything below was read at one revision of Backstage, `81c54594726c`, committe
 | The rule for entity names | [Descriptor format, `name`](https://github.com/backstage/backstage/blob/81c54594726cdec0c36e62398a5de95fc853e1dc/docs/features/software-catalog/descriptor-format.md#name-required) |
 | The form of an entity reference | [Entity references](https://github.com/backstage/backstage/blob/81c54594726cdec0c36e62398a5de95fc853e1dc/docs/features/software-catalog/references.md#string-references) |
 
-Nothing was run against a real Backstage. That is issue #10.
+The request and the owner rule were also run against a real Backstage, version 1.58.0, with synthetic entities. The [record](https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/BACKSTAGE.md) says what was observed and what was not.
 
 ## The request
 
@@ -46,7 +46,13 @@ If any of the four does not hold, the answer is the refusal `OWNER_UNAVAILABLE`.
 
 **The accepted subset of group names.** The rule of step 4 is the same set of names as the default rule of Backstage quoted above. A catalog that was configured with a wider rule can hold group names outside this set. For such a group the server answers `OWNER_UNAVAILABLE`. A name that passes the rule is still untrusted data: its form says nothing about its meaning, and it can contain personal data.
 
-**The prefix is compared exactly.** Backstage asks senders to write references in lower case, and its own example is `group:default/dev.infra`. A reference written as `Group:default/...` is refused. Whether a real catalog ever sends one is checked in issue #10.
+**The prefix is compared exactly.** Backstage asks senders to write references in lower case, and its own example is `group:default/dev.infra`. A reference written as `Group:default/...` is refused. Backstage 1.58.0 sent none: it wrote the target of the relation in lower case also when the author of the entity wrote `Group:default/Payments-Core`.
+
+**What a result does not say.** Observed with Backstage 1.58.0, see the [record](https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/BACKSTAGE.md):
+
+- **`ownerTeam` names the target of an ownership relation. It does not establish that the group exists.** The catalog writes the relation from the owner that the entity names, whether or not it holds such a group. The server makes one request and does not ask for the group.
+- `ownerTeam` is the group name in lower case, as the catalog writes references. A group that is shown as `Payments-Core` is returned as `payments-core`.
+- The catalog finds an entity without regard to letter case. A component whose name has an upper-case letter is returned for the request in lower case, and step 1 then refuses it with `OWNER_UNAVAILABLE`.
 
 ## The result and the refusals
 
