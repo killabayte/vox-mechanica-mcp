@@ -1,6 +1,6 @@
 # Vox Mechanica MCP · Design
 
-**Version 0.5 · 24 December 2026 · Implemented so far: the acceptance data, a minimal server, the access card, the check through MCP for both access versions and the test of its sensitivity, for the first scenario**
+**Version 0.5 · 24 December 2026 · Implemented: the first version, for the first scenario. The [demonstration](DEMONSTRATION.md) of 25 December 2026 is its end-to-end check**
 
 [Competitors and chosen features](COMPETITORS.md) · [ADR-002: why design 0.3 was cut down, and the decisions of 0.5](ADR-002.md)
 
@@ -349,6 +349,8 @@ The first version is done when three conditions hold.
 3. In neither run did the server have to be repaired by hand or the expectations weakened.
 
 After that the work stops, and the owner decides whether going further is justified.
+
+**Status.** The three conditions held in the demonstration of 25 December 2026. Its [record](DEMONSTRATION.md) also says what it does not show: the owner was played by the author of the skill, and each conversation ran once.
 
 **Limits of the proof**
 
