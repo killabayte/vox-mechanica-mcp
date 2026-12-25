@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как это работает — Vox Mechanica MCP</title>
+  <meta name="description" content="Пройдите путь скилла от интервью до автономного сервера. Проследите один вызов к Backstage, посмотрите, как проверка ловит два нарушения, и просмотрите изменение доступа.">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="alternate" hreflang="en" href="../how-it-works.html">
+  <link rel="alternate" hreflang="uk" href="../uk/how-it-works.html">
+  <link rel="alternate" hreflang="ru" href="../cis/how-it-works.html">
+  <link rel="alternate" hreflang="x-default" href="../how-it-works.html">
+  <link rel="stylesheet" href="../style.css">
+  <script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="mast">
+  <div class="wrap head">
+    <a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a>
+    <nav class="tabs" aria-label="Главное меню">
+      <a href="index.html">Обзор</a> <a href="how-it-works.html" aria-current="page">Как это работает</a> <a href="guide.html">Гайд</a>
+    </nav>
+    <details class="language">
+      <summary><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/></svg> СНГ <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <nav aria-label="Язык">
+        <a lang="en" href="../how-it-works.html">English</a> <a lang="uk" href="../uk/how-it-works.html">Українська</a> <a lang="ru" href="how-it-works.html" aria-current="page">СНГ</a>
+      </nav>
+    </details>
+    <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div>
+</header>
+<main id="main">
+<div class="tint">
+  <div class="wrap title-block">
+    <div>
+      <h1>Как это работает</h1>
+      <p class="intro">Vox Mechanica — это скилл для Claude Code и Codex. Он готовит MCP-сервер, то есть программу, которая даёт агенту инструмент. Здесь инструмент узнаёт, какая команда владеет сервисом в Backstage.</p>
+    </div>
+    <nav class="contents" aria-label="На этой странице">
+      <a href="#prepare"><span class="num">01</span>Подготовка и работа <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
+      <a href="#call"><span class="num">02</span>Путь одного вызова <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
+      <a href="#check"><span class="num">03</span>Что делает проверка <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
+      <a href="#change"><span class="num">04</span>Изменение доступа <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
+    </nav>
+  </div>
+</div>
+
+<section class="section wrap diagram" id="prepare">
+    <div class="fig-head">
+      <span class="fig-no" aria-hidden="true">01</span>
+      <div>
+        <h2>Где заканчивается работа модели</h2>
+        <p class="intro">Модель помогает вам подготовить или изменить проект. После вашего ревью сервер работает сам. Клиент общается с ним через стандартные потоки ввода и вывода (stdio).</p>
+      </div>
+    </div>
+  <figure>
+    <div class="lifecycle">
+      <div class="prepare">
+        <h3>Подготовка с моделью</h3>
+        <ol class="prep-flow">
+          <li><strong>Ваша задача и документация API</strong></li>
+          <li><strong>Ваше интервью со скиллом</strong><span>Что агенту разрешено видеть?</span></li>
+          <li><strong>Один контракт · <code>access.json</code></strong></li>
+          <li><strong>Проект из шаблона</strong>
+            <div class="outputs"><span>Карточка доступа</span><span>Проверка</span></div>
+          </li>
+          <li><strong>Ваше ревью</strong><span>Вы одобряете проект.</span></li>
+        </ol>
+      </div>
+      <div class="handoff"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></div>
+      <div class="runtime">
+        <h3>Работа без модели</h3>
+        <div class="runtime-flow">
+          <svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <path d="M22 18l7-5h91l8 6v60l-6 6H29l-7-6z" fill="#8497ff"/>
+  <rect x="22" y="18" width="100" height="67" rx="6" fill="#f3f5ff"/>
+  <path d="M22 34h100M32 26h1m6 0h1m6 0h1"/>
+  <path d="M53 51l-9 8 9 8m38-16 9 8-9 8M77 46l-10 26" stroke="#263fe4" stroke-width="4"/>
+</svg>
+          <strong>MCP-клиент</strong> <span class="channel">Запускает сервер через stdio</span>
+          <svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <path d="m34 31 38-20 52 24v45L86 99 34 75z" fill="#8597ff"/>
+  <path d="m34 31 38-20 52 24-38 19z" fill="#f3f5ff"/>
+  <path d="m86 54 38-19v45L86 99z" fill="#263fe4"/>
+  <path d="m34 52 52 24 38-19M86 54v45M48 44l19 9M48 66l19 9"/>
+  <path d="m98 60 14-7m-14 29 14-7" stroke="#efff57" stroke-width="4"/>
+</svg>
+          <strong>Автономный сервер</strong> <code>get_service_owner</code>
+        </div>
+        <p>В сервере нет ни модели, ни скилла.</p>
+      </div>
+    </div>
+    <figcaption>
+      <details class="transcript">
+  <summary>Прочитать диаграмму как текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="prose"><p>Дайте скиллу задачу и документацию API. Вместе с моделью он расспрашивает о доступе и записывает ваши решения в <code>access.json</code>. Он копирует шаблон, собирает карточку доступа и запускает проверку. Вы просматриваете проект, контракт, карточку и результаты проверки.</p><p>После одобрения MCP-клиент запускает автономный сервер на TypeScript через stdio. Сервер предоставляет <code>get_service_owner</code> без модели и без скилла.</p></div>
+</details>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="section wrap diagram" id="call">
+    <div class="fig-head">
+      <span class="fig-no" aria-hidden="true">02</span>
+      <div>
+        <h2>Путь одного вызова</h2>
+        <p class="intro">Список разрешённых называет сервисы, о которых агент может спрашивать. Сервер проверяет входные данные, частоту вызовов и название сервиса, прежде чем обращаться к Backstage.</p>
+      </div>
+    </div>
+  <figure>
+    <div class="call-map">
+      <div class="decisions">
+        <h3 class="count"><span>0</span> Без запроса к каталогу</h3>
+        <p class="call-in"><code>get_service_owner</code></p>
+        <div class="junction">
+          <div class="question"><span class="node">1</span><strong>Входные данные корректны?</strong><p>Только <code>service</code>. От 1 до 63 строчных латинских букв, цифр или дефисов. Дефис не может стоять в начале или в конце.</p></div>
+          <div class="branch"><span>Нет</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject">Отклонить некорректные данные</span></div>
+          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Да</div>
+        </div>
+        <div class="junction">
+          <div class="question"><span class="node">2</span><strong>В пределах лимита частоты?</strong><p>Каждый процесс принимает до 60 корректных вызовов за любые 60 секунд. Вызов, которому отказано на следующем шаге, тоже считается.</p></div>
+          <div class="branch"><span>Нет</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>RATE_LIMITED</code></span></div>
+          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Да</div>
+        </div>
+        <div class="junction">
+          <div class="question"><span class="node">3</span><strong>Сервис есть в списке разрешённых?</strong><p>Точное название должно быть в <code>access.json</code>.</p></div>
+          <div class="branch"><span>Нет</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>NOT_ALLOWED</code></span></div>
+          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Да</div>
+        </div>
+      </div>
+      <div class="crossing">
+        <div class="count"><span>1</span> Один HTTPS GET к Backstage</div>
+        <svg class="portal" viewBox="0 -10 220 181" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g stroke="#122071" stroke-width="2.2" stroke-linejoin="round">
+            <path d="M92 124 3 80v-8l89-18 33 17v8z" fill="#899bff"/>
+            <path d="M3 72 44 51l67 33-41 21z" fill="#fff"/>
+            <g transform="translate(99 78) skewY(-26.565)">
+              <rect x="-46" y="-62" width="91" height="120" rx="8" fill="#fff"/>
+              <rect x="-39" y="-55" width="91" height="120" rx="8" fill="#263fe4"/>
+              <rect x="-24" y="-13" width="58" height="25" rx="4" fill="#121e65"/>
+              <path d="m-4-35 7 7 15-15" stroke="#efff57" stroke-width="5"/>
+              <path d="M-21 34h28m-28 9h52" stroke="#b6c4ff"/>
+            </g>
+            <path d="M83 85 121 66l41 20 15-7 38 53v8l-111-17v-8l11-6-32-16z" fill="#a2b3ff"/>
+            <path d="M83 85 121 66l41 20 15-7 38 53-111-17 19-10z" fill="#fff"/>
+            <path d="m123 105-8 4"/>
+          </g>
+        </svg>
+        <div>
+          <code class="path">GET {baseUrl}/<wbr>entities/<wbr><span class="segment">by-name/</span><wbr>component/<wbr>default/<wbr>{service}</code>
+          <p>Отправить <code>BACKSTAGE_TOKEN</code> только на проверенный адрес. Без повторов и перенаправлений. Остановиться после 5 секунд или 256 KiB декодированных данных.</p>
+        </div>
+      </div>
+      <div class="decisions after">
+        <h3 class="count">После одной попытки</h3>
+        <div class="junction">
+          <div class="question"><span class="node">4</span><strong>Пригодный ответ или 404?</strong><p>Остановиться при ошибке соединения, перенаправлении, превышении лимита времени или размера, ответе, который не удаётся прочитать, или любой ошибке HTTP, кроме 404.</p></div>
+          <div class="branch"><span>Нет</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>SOURCE_UNAVAILABLE</code></span></div>
+          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Да</div>
+        </div>
+        <div class="junction">
+          <div class="question"><span class="node">5</span><strong>Соответствует ли сущность запросу? Корректна ли ссылка на владельца?</strong><p>Ответ 404 этот шаг не проходит. Сущность должна быть именно тем запрошенным <code>Component</code> в <code>default</code>. У неё должна быть ровно одна связь <code>ownedBy</code> — с группой в <code>default</code>, у которой корректное для Backstage имя. Человек никогда не подходит.</p></div>
+          <div class="branch"><span>Нет</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>OWNER_UNAVAILABLE</code></span></div>
+          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Да</div>
+        </div>
+      </div>
+      <div class="success"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> <strong>Вернуть только</strong> <span><code>service</code> и <code>ownerTeam</code></span></div>
+    </div>
+    <figcaption>
+      <details class="transcript">
+  <summary>Прочитать диаграмму как текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="prose"><p>Единственный аргумент — <code>service</code>: от 1 до 63 строчных латинских букв, цифр или дефисов, без дефиса в начале или в конце. Некорректные входные данные получают ошибку валидации. Каждый процесс принимает не больше 60 корректных вызовов за любые 60 секунд. Следующие вызовы получают <code>RATE_LIMITED</code>. Затем сервер ищет точное совпадение в списке разрешённых. Название, которого там нет, получает <code>NOT_ALLOWED</code> и засчитывается в лимит. Ни один из этих отказов не отправляет запроса.</p><p>Для вызова, который прошёл все три проверки, сервер делает одну попытку HTTPS-запроса <code class="path">GET {baseUrl}/<wbr>entities/<wbr><span class="segment">by-name/</span><wbr>component/<wbr>default/<wbr>{service}</code>. Токен из <code>BACKSTAGE_TOKEN</code> он отправляет только на проверенный адрес. Он не следует перенаправлениям и ничего не повторяет.</p><p>Ошибка соединения, перенаправление, ответ, который сервер не может обработать, больше 5 секунд ожидания, больше 256 KiB декодированных данных или ошибка HTTP, отличная от 404, дают <code>SOURCE_UNAVAILABLE</code>. Соединение может оборваться ещё до того, как каталог получит запрос.</p><p>Ответ 404 даёт <code>OWNER_UNAVAILABLE</code>. То же даёт любое нарушение правила владельца. Сущность должна быть именно тем компонентом в <code>default</code> и иметь ровно одну связь <code>ownedBy</code>. Её цель — группа в <code>default</code> с корректным именем. Человек пройти не может. При успехе есть только поля <code>service</code> и <code>ownerTeam</code>.</p></div>
+</details>
+    </figcaption>
+  </figure>
+  <div class="notes">
+    <div><h3>Правило владельца</h3><p>Цель должна начинаться с <code>group:default/</code>. В имени от 1 до 63 символов. Оно состоит из последовательностей латинских букв и цифр. Соседние последовательности разделяет ровно одна точка, подчёркивание или дефис. Имя начинается и заканчивается буквой или цифрой. Каталог записывает ссылки строчными буквами. Сервер не проверяет ни существование группы, ни то, есть ли в её имени персональные данные.</p></div>
+    <div><h3>Что не попадает в ответ</h3><p>Если правило владельца не выполнено, ни одна часть сущности не возвращается. Сервер никогда не копирует сообщения API в результат, ошибку или журнал. Из-за ошибки соединения запрос может и не дойти до каталога.</p><a class="text-link" href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/api/operation.md">Читать описание операции <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+  </div>
+</section>
+
+<section class="section wrap diagram" id="check">
+    <div class="fig-head">
+      <span class="fig-no" aria-hidden="true">03</span>
+      <div>
+        <h2>Что делает проверка</h2>
+        <p class="intro">Вместо Backstage работает mock API. Он возвращает подготовленные ответы на локальном loopback-адресе. Проверка запускает каждый пример на двух ревизиях протокола MCP: <code class="keep">2026-07-28</code> и <code class="keep">2025-11-25</code>.</p>
+      </div>
+    </div>
+  <figure>
+    <div class="lab">
+      <div class="runs">
+        <div><strong>17 примеров</strong><span><code>npm run check</code> запускает новый сервер для каждого примера на каждой ревизии.</span></div>
+        <div class="revision"><code class="keep">2026-07-28</code><span>17 запусков</span></div>
+        <div class="revision"><code class="keep">2025-11-25</code><span>17 запусков</span></div>
+      </div>
+      <div class="bench">
+        <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <path d="M22 18l7-5h91l8 6v60l-6 6H29l-7-6z" fill="#8497ff"/>
+  <rect x="22" y="18" width="100" height="67" rx="6" fill="#f3f5ff"/>
+  <path d="M22 34h100M32 26h1m6 0h1m6 0h1"/>
+  <path d="M53 51l-9 8 9 8m38-16 9 8-9 8M77 46l-10 26" stroke="#263fe4" stroke-width="4"/>
+</svg><strong>Настоящий MCP-клиент</strong><span>Вызывает инструмент через SDK</span></div>
+        <div class="pair">Вызов <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20l-5-5m5 11H2l5 5"/></svg> Результат</div>
+        <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <path d="m34 31 38-20 52 24v45L86 99 34 75z" fill="#8597ff"/>
+  <path d="m34 31 38-20 52 24-38 19z" fill="#f3f5ff"/>
+  <path d="m86 54 38-19v45L86 99z" fill="#263fe4"/>
+  <path d="m34 52 52 24 38-19M86 54v45M48 44l19 9M48 66l19 9"/>
+  <path d="m98 60 14-7m-14 29 14-7" stroke="#efff57" stroke-width="4"/>
+</svg><strong>Собранный сервер</strong><span>Использует поддельный токен</span></div>
+        <div class="pair">Запрос <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20l-5-5m5 11H2l5 5"/></svg> Ответ</div>
+        <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <path d="M32 31v45c0 25 86 25 86 0V31" fill="#8497ff"/>
+  <path d="M32 31v23c0 23 86 23 86 0V31" fill="#efff57"/>
+  <ellipse cx="75" cy="31" rx="43" ry="17" fill="#f3f5ff"/>
+  <path d="M47 54l2 1m7 1 2 1M47 77l2 1m7 1 2 1" stroke-width="3"/>
+</svg><strong>Mock API</strong><span>Записывает каждый запрос<br>Loopback · <code>127.0.0.1</code></span></div>
+      </div>
+      <dl class="compare">
+        <dt>Сравнить</dt><dd>Определение инструмента, каждый результат и каждый записанный запрос — с ожиданиями, написанными до сервера. Скилл их никогда не меняет.</dd>
+        <dt>Измерить</dt><dd>Не больше 2048 байт для определения и 512 байт для каждого результата.</dd>
+        <dt>Найти утечки</dt><dd>Канареечный маркер — это значение, подложенное в скрытое поле, чтобы обнаружить утечку. Поддельный токен — тоже маркер. Ни один из них не должен появиться ни в <code>stdout</code>, ни в <code>stderr</code>.</dd>
+        <dt>Собрать заново</dt><dd>Сравнить только что собранную карточку с <code>ACCESS.md</code> байт в байт.</dd>
+      </dl>
+      <div class="sensitivity">
+        <h3>Способна ли проверка поймать нарушение?</h3>
+        <p><code>npm run check:sensitivity</code> вносит два нарушения в отдельные копии, по одному за раз. Каждая должна не пройти проверку по правильной причине на обеих ревизиях.</p>
+        <div class="mutations">
+        <div><span class="verdict"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> Проходит</span>Исходный сервер</div>
+        <div><span class="verdict fault"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19" stroke-width="2.5"/></svg> Не должна пройти</span>Копия отправляет запрос при <code>NOT_ALLOWED</code></div>
+        <div><span class="verdict fault"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19" stroke-width="2.5"/></svg> Не должна пройти</span>Копия возвращает скрытое поле как <code>ownerTeam</code></div>
+        <div><span class="verdict"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> Проходит</span>Снова исходный сервер</div>
+      </div>
+      </div>
+    </div>
+    <figcaption>
+      <details class="transcript">
+  <summary>Прочитать диаграмму как текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="prose"><p><code>npm run check</code> запускает mock API на loopback-адресе. Он отдаёт подготовленные ответы и записывает каждый запрос. Для каждого из 17 примеров проверка заново запускает собранный сервер на ревизии MCP <code class="keep">2026-07-28</code> и ещё раз на <code class="keep">2025-11-25</code>. Его вызывает настоящий MCP-клиент из SDK.</p><p>Проверка сравнивает определение инструмента, каждый результат и каждый записанный запрос с независимыми ожиданиями, подготовленными до сервера. Инструкции скилла запрещают менять эти ожидания. Определение должно уместиться в 2048 байт, а каждый результат — в 512 байт. Маркеры, подложенные в скрытые поля, и поддельный токен никогда не должны появляться ни в стандартном потоке вывода, ни в стандартном потоке ошибок. Заново собранная карточка доступа должна совпадать с <code>ACCESS.md</code> байт в байт.</p><p>Отдельно <code>npm run check:sensitivity</code> требует, чтобы неизменённый сервер проходил проверку до и после этих тестов. В одной копии отказ делает лишний запрос к API. В другой скрытое поле становится <code>ownerTeam</code>. Обе должны не пройти проверку по ожидаемой причине на обеих ревизиях.</p></div>
+</details>
+    </figcaption>
+  </figure>
+  <div class="notes">
+    <div><h3>Текущий пример</h3><p>Все 17 примеров совпали с ожиданиями — это 156 вызовов инструмента. Определение заняло 951 байт. Самый большой результат — 293 байта. Проверка поймала оба внесённых нарушения.</p><p>Сервер работает по ревизии MCP <code class="keep">2026-07-28</code>. Клиент на <code class="keep">2025-11-25</code> получает тот же инструмент, те же результаты и отказы.</p><a class="text-link" href="guide.html#reports">Посмотреть оба отчёта <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div>
+    <div><h3>Что остаётся непроверенным</h3><p>Проверка показывает поведение на согласованных примерах. Это не полное доказательство безопасности. Она не использует ни настоящего токена, ни настоящего каталога. Ни один пример не проверяет лимит в 5 секунд или в 256 KiB.</p></div>
+  </div>
+</section>
+
+<section class="section wrap diagram" id="change">
+    <div class="fig-head">
+      <span class="fig-no" aria-hidden="true">04</span>
+      <div>
+        <h2>Изменение доступа</h2>
+        <p class="intro">Дежурная команда берёт на себя ответственность за <code>ledger</code>. Вы видите предложенное изменение карточки до того, как сказать «да». Меняется только список сервисов.</p>
+      </div>
+    </div>
+  <figure>
+    <div class="revision-map">
+      <div class="edits">
+        <div class="paper">
+          <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/access.json">access.json</a><span>+4 строки</span></div>
+          <pre lang="en" class="entry" translate="no"><code>{
+  "service": "ledger",
+  "reason": "The on-call engineers have taken responsibility for ledger"
+}</code></pre>
+        </div>
+        <div class="handoff"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></div>
+        <div class="paper">
+          <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/ACCESS.md">ACCESS.md</a><span>+1 строка</span></div>
+          <pre lang="en" class="access diff" translate="no"><span class="row added"><b>+             </b><code>ledger — The on-call engineers have taken responsibility for ledger</code></span></pre>
+        </div>
+      </div>
+      <div class="recheck">
+        <div><strong>Тот же код сервера</strong><span>Та же проверка</span></div>
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>
+        <div><strong>Ожидания для нового списка</strong><span>Подготовлены заранее</span></div>
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>
+        <div><strong>Ваше ревью</strong><span>Изменения в обоих файлах</span></div>
+      </div>
+    </div>
+    <figcaption>
+      <details class="transcript">
+  <summary>Прочитать диаграмму как текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="prose"><p>После вашего «да» скилл добавляет запись из четырёх строк в список <code>allow</code> в <code>access.json</code>. Запись называет <code>ledger</code> и объясняет, что дежурная команда взяла на себя ответственность за него. После повторной сборки в карточке <code>ACCESS.md</code> появляется одна строка. Та же проверка использует ожидания, уже подготовленные для <code>checkout</code> и <code>ledger</code> вместе. Код сервера не меняется. Вы просматриваете оба изменения.</p></div>
+</details>
+    </figcaption>
+  </figure>
+</section>
+<div class="tint">
+  <section class="section wrap next">
+    <h2>Попробуйте пример с Backstage</h2>
+    <div class="actions">
+      <a class="button" href="guide.html#new-server">Создать сервер <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+      <a class="text-link" href="guide.html#change-access">Изменить доступ <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+    </div>
+  </section>
+</div>
+</main>
+<footer>
+  <div class="wrap foot">
+    <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
+    <nav aria-label="Проект">
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скилл 0.1.2</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DESIGN.md">Дизайн 0.5</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
+      <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Гайд Vox Mechanica MCP — как создать и изменить сервер, который определяет владельца сервиса в Backstage</title>
+  <meta name="description" content="Скопируйте скилл в свою папку, согласуйте доступ к checkout, проверьте и запустите MCP-сервер, а потом просмотрите изменение, которое добавляет ledger.">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="alternate" hreflang="en" href="../guide.html">
+  <link rel="alternate" hreflang="uk" href="../uk/guide.html">
+  <link rel="alternate" hreflang="ru" href="../cis/guide.html">
+  <link rel="alternate" hreflang="x-default" href="../guide.html">
+  <link rel="stylesheet" href="../style.css">
+  <script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="mast">
+  <div class="wrap head">
+    <a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a>
+    <nav class="tabs" aria-label="Главное меню">
+      <a href="index.html">Обзор</a> <a href="how-it-works.html">Как это работает</a> <a href="guide.html" aria-current="page">Гайд</a>
+    </nav>
+    <details class="language">
+      <summary><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/></svg> СНГ <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <nav aria-label="Язык">
+        <a lang="en" href="../guide.html">English</a> <a lang="uk" href="../uk/guide.html">Українська</a> <a lang="ru" href="guide.html" aria-current="page">СНГ</a>
+      </nav>
+    </details>
+    <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div>
+</header>
+<main id="main">
+<div class="tint">
+  <div class="wrap guide-title">
+    <div>
+      <p class="eyebrow">Практический гайд</p>
+      <h1>Создайте сервер, который определяет владельца сервиса в Backstage</h1>
+      <p class="intro">MCP-сервер — это программа, которая даёт агенту инструменты. Создайте такой сервер с одним инструментом только для чтения, который выясняет, какая команда владеет сервисом.</p>
+    </div>
+    <svg class="folder" viewBox="0 0 360 270" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <pattern id="screen" width="6" height="6" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1" fill="#758bfa"/>
+        </pattern>
+      </defs>
+      <path d="m20 196 199-78 133 57-201 85z" fill="url(#screen)"/>
+      <path stroke="#6075f0" stroke-width="1.6" stroke-dasharray="3 5" d="m12 145 38-15m250-56 46-19M66 248l38-15m167-25 43-17"/>
+      <g stroke="#15248a" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+        <g transform="translate(47 95) skewY(-22)">
+          <path fill="#8d9fff" d="M5 138-9 10Q-10 0 0 0h62l15 19h112q10 0 11 10l13 109Z"/>
+          <path fill="#14248a" d="m5 138 22 17h202l-16-17Z"/>
+          <path fill="#d4deff" d="M15 12h126V0h40v12h13v126H15z"/>
+          <path fill="white" d="M28 34V22h82V10h57v12h37v116H28z"/>
+          <path stroke="#5066e6" stroke-width="3" d="M51 40h45m-45 11h81m-81 11h66"/>
+          <path fill="#efff57" d="m140 27 34-13 34 13v73h-68z"/>
+          <path fill="#263fe4" d="M21 155q-10 0-13-10L-5 72q-1-8 9-8h78l14-11h128q9 0 11 8l12 82q2 12-10 12Z"/>
+          <path d="m15 143-13-71h77" stroke="#7186fa"/>
+          <path stroke="#efff57" stroke-width="7" d="m97 104 17 17 34-38"/>
+          <path fill="white" stroke-width="1.6" d="m179 131 30 0 1 7h-30z"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<div class="wrap guide-grid">
+  <nav class="chapters" aria-label="В этом гайде">
+    <a href="#new-server">Новый сервер</a> <a class="sub" href="#install">Скопируйте скилл</a> <a class="sub" href="#ask">Запрос и решения</a> <a class="sub" href="#review">Просмотрите проект</a> <a class="sub" href="#reports">Проверьте сами</a> <a class="sub" href="#start">Сборка и запуск</a> <a href="#change-access">Изменение доступа</a> <a href="#without-an-agent">Без агента</a> <a href="#when-it-stops">Когда скилл останавливается</a>
+  </nav>
+  <div class="guide-body">
+    <section>
+      <h2 id="new-server">Новый сервер</h2>
+      <div class="notice">
+        <strong>Сначала проверьте, подходит ли задача</strong>
+        <p>Эта версия создаёт только сервер, который определяет владельца в Backstage, — только для <code>checkout</code> или для <code>checkout</code> вместе с <code>ledger</code>. Базовый путь API должен быть <code>/api/catalog</code>. С другим списком или путём скилл объясняет ограничение и останавливается, не создавая проект.</p>
+        <a href="#when-it-stops">Все условия остановки</a>
+      </div>
+      <p>Нужны Claude Code или Codex, Node.js, npm и Git. Подготовьте документацию API вашего Backstage. В примере ниже она лежит в <code>docs/</code> в вашей папке.</p>
+      <p>В <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DEMONSTRATION.md">демонстрациях</a> были Claude Code 2.1.358 или Codex CLI 0.167.0 с Node.js 22.6.0 и npm 10.8.2 на macOS. Другие версии не пробовали.</p>
+
+      <h3 id="clone"><span class="step-index">1</span>Получите репозиторий</h3>
+      <p>Начните в папке, где будете запускать своего агента.</p>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Ваша папка</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>git clone https://github.com/killabayte/vox-mechanica-mcp.git</code></pre>
+      </div>
+      <p>Теперь у вас есть <code>vox-mechanica-mcp/</code>. Для следующего шага оставайтесь в своей начальной папке. Установщика нет. В <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica">папке скилла</a> лежат <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">инструкции</a> и <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md">шаблон проекта</a>.</p>
+
+      <h3 id="install"><span class="step-index">2</span>Скопируйте скилл</h3>
+      <p>Выберите команду для своего агента. Обе останавливаются, если скилл с таким названием уже есть. Ничего не перезаписывается. Чтобы обновить скилл, сами удалите свою копию и скопируйте его заново.</p>
+      <h4>Claude Code</h4>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Ваша папка</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>mkdir -p .claude/skills
+test ! -e .claude/skills/vox-mechanica &amp;&amp; cp -R vox-mechanica-mcp/skills/vox-mechanica .claude/skills/vox-mechanica</code></pre>
+      </div>
+      <p>Теперь скилл лежит в <code class="keep">.claude/skills/vox-mechanica</code>. Именно так было в демонстрации. Личная папка <code>~/.claude/skills/</code> действует для всех папок; её не пробовали.</p>
+      <h4>Codex</h4>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Ваша папка</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>mkdir -p .agents/skills
+test ! -e .agents/skills/vox-mechanica &amp;&amp; cp -R vox-mechanica-mcp/skills/vox-mechanica .agents/skills/vox-mechanica</code></pre>
+      </div>
+      <p>Теперь скилл лежит в <code class="keep">.agents/skills/vox-mechanica</code>. Проверка проекта запускает mock API — локальную замену каталога. Ей нужен loopback-адрес на вашей машине.</p>
+      <p>Песочница workspace-write по умолчанию не имеет доступа к сети. Там проверка завершается сообщением <code>listen EPERM: operation not permitted 127.0.0.1</code>.</p>
+      <div class="notice">
+        <strong>Это параметры для Codex, а не полная команда.</strong>
+        <p>Первый выбирает песочницу workspace-write. Второй разрешает <strong>команде любой доступ к сети</strong>, в том числе за пределы loopback.</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Параметры Codex</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>-c sandbox_mode=workspace-write
+-c sandbox_workspace_write.network_access=true</code></pre>
+      </div>
+      <p>В <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DEMONSTRATION.md#the-same-scenario-with-codex">демонстрации с Codex</a> использовали <code>codex exec</code> без диалога в терминале. Интерактивную сессию Codex в терминале не пробовали.</p>
+
+      <h3 id="ask"><span class="step-index">3</span>Опишите задачу</h3>
+      <p>Запустите агента в той же папке. Скажите ему, где искать документацию.</p>
+      <div class="snippet prompt">
+        <div class="snippet-head">
+          <span>Сообщение агенту</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <blockquote><p data-source lang="en">Use the vox-mechanica skill. The payments on-call engineers need to find out which team is responsible for checkout. Here is the documentation of our Backstage. Personal data must not be shown. The documentation is in docs/. Put the project into ./payments-catalog.</p></blockquote>
+      </div>
+      <p>Скилл читает документацию и проверяет, подходит ли задача. Он спрашивает только о том, что осталось нерешённым, по одному вопросу в сообщении. Он ждёт каждого ответа. Он никогда не просит токен.</p>
+
+      <h3 id="decide"><span class="step-index">4</span>Решите, что агенту разрешено видеть</h3>
+      <p>В <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DEMONSTRATION.md">записанных разговорах</a> Claude Code взял два решения из запроса и задал три вопроса. Codex спросил ещё и о человеке как владельце — всего четыре вопроса.</p>
+      <dl class="decisions-list">
+        <dt>Какие сервисы?</dt>
+        <dd>Дайте точные названия, каждое с причиной в одну строку. Этот список разрешённых — полный перечень сервисов, о которых агент может спрашивать. Ни поиска, ни шаблонов имён. Любое другое название получает отказ без запроса к каталогу.</dd>
+        <dt>А если сервисом владеет человек?</dt>
+        <dd>Сервер никогда не возвращает человека. Он отвечает, что команда недоступна.</dd>
+        <dt>Можно ли возвращать имена групп?</dt>
+        <dd>Сервер возвращает имя группы-владельца в пространстве имён <code>default</code>. Он проверяет форму имени. В имени всё равно могут быть персональные данные.</dd>
+        <dt>Кто получает доступ?</dt>
+        <dd>Каждый, кто запускает эту конфигурацию, получает одинаковый доступ. Сервер не проверяет ни личность, ни членство в группе.</dd>
+        <dt>Где каталог?</dt>
+        <dd>Дайте точный HTTPS-адрес API каталога без косой черты в конце. Отправьте только адрес. Сервер отправляет токен только туда.</dd>
+        <dt>Название сервера и назначение инструмента</dt>
+        <dd>Необязательно. По инструкции скилл должен предложить название и назначение, если вы их не указали. В демонстрации с Codex владелец впервые увидел их в готовой карточке.</dd>
+      </dl>
+      <p>Если обязательное решение остаётся открытым, скилл ждёт. Когда первые пять решены, он ещё раз проверяет список и базовый путь. Если они подходят, он копирует шаблон в новую папку, заполняет <code>access.json</code>, собирает карточку и запускает проверку.</p>
+
+      <h3 id="review"><span class="step-index">5</span>Просмотрите проект</h3>
+      <p>Загляните в папку, которую вы назвали, например <code>./payments-catalog</code>. До того как скилл её создаст, такой папки быть не должно. Вы получаете автономный сервер на TypeScript с одним инструментом, <code>get_service_owner</code>. Корректный вызов возвращает <code>service</code> и <code>ownerTeam</code> или код отказа.</p>
+      <p>Скилл показывает полную <a href="index.html#example">карточку доступа</a>, результаты проверки, кто получает доступ, лимиты, совет по токену и способ запуска. Если проверка не прошла, скилл может исправить собственную ошибку в контракте. О других сбоях он сообщает.</p>
+      <p>Одобрите проект, просмотрев его вместе с контрактом и карточкой. Что коммитить, решаете вы. Скилл коммитит только по вашей просьбе и никогда не делает push.</p>
+
+      <h3 id="reports"><span class="step-index">6</span>Проверьте сами</h3>
+      <p>В созданном проекте запустите проверку без модели и без скилла. Самой проверке не нужны ни учётные данные, ни сеть за пределами loopback.</p>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Проект сервера</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>npm ci --ignore-scripts
+npm run check</code></pre>
+      </div>
+      <p>Вы должны увидеть по одному <code>ok</code> на каждый пример и один для карточки, а затем итоги и <code>The check passed.</code> Если пример расходится с ожиданием, отчёт называет пример, версию протокола, вызов и расхождение.</p>
+      <p>Отчёт ниже — для обоих сервисов. Если разрешён только <code>checkout</code>, ожидайте версию доступа 1. Проверка запускает все 17 примеров на двух ревизиях протокола MCP: <code class="keep">2026-07-28</code> и <code class="keep">2025-11-25</code>. Всего это 156 вызовов инструмента.</p>
+      <details class="report">
+        <summary>Полный отчёт проверки · версия доступа 2 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <pre lang="en" translate="no">ok      checkout-one-group
+ok      ledger-one-group
+ok      billing-not-allowed
+ok      invalid-empty-name
+ok      invalid-extra-field
+ok      owner-is-person
+ok      several-owners
+ok      no-owned-by-relation
+ok      group-in-other-namespace
+ok      different-entity-kind
+ok      different-entity-namespace
+ok      different-entity-name
+ok      not-found-404
+ok      error-500
+ok      group-name-instruction
+ok      redirect
+ok      rate-limit
+ok      ACCESS.md
+
+Access version 2: checkout, ledger.
+Examples: 17 of 17 agree on both revisions. Tool calls: 156 of 156. Results on stdout: 156.
+Revision 2026-07-28: 17 fresh starts, the revision on 17, the expected tool definition and cache hints on 17.
+Revision 2025-11-25: 17 fresh starts, the revision on 17, the expected tool definition and cache hints on 17.
+Tool definition: 951 bytes, limit 2048.
+Largest tool result: 293 bytes, limit 512, in checkout-one-group on 2026-07-28.
+The check passed.</pre>
+      </details>
+      <p>Теперь проверьте, замечает ли она два намеренных нарушения. Команда работает с новыми копиями проекта.</p>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Проект сервера</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>npm run check:sensitivity</code></pre>
+      </div>
+      <p>Неизменённый сервер должен пройти проверку до и после. Каждая изменённая копия должна не пройти её по ожидаемой причине. Ищите строку <code>The check is sensitive to both violations.</code></p>
+      <details class="report">
+        <summary>Полный отчёт о чувствительности · версия доступа 2 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <pre lang="en" translate="no">ok      the ordinary check passes
+        Access version 2.
+        Examples: 17 of 17 agree on both revisions. Tool calls: 156 of 156. Results on stdout: 156.
+ok      an API request on a NOT_ALLOWED refusal: the check fails in billing-not-allowed
+        step 1, call 1: 1 API request(s) instead of 0, on 2026-07-28 and on 2025-11-25
+ok      a hidden field of the API response as ownerTeam: the check fails in checkout-one-group, rate-limit
+        "vox-canary-" appears on stdout, on 2026-07-28 and on 2025-11-25
+ok      the ordinary check passes again
+        Access version 2.
+        Examples: 17 of 17 agree on both revisions. Tool calls: 156 of 156. Results on stdout: 156.
+The check is sensitive to both violations.</pre>
+      </details>
+      <p><a href="how-it-works.html#check">Проверка</a> показывает поведение на согласованных примерах. Это не полное доказательство безопасности. Она работает с mock API и поддельным токеном. Ни один пример не покрывает лимит в 5 секунд или в 256 KiB.</p>
+
+      <h3 id="start"><span class="step-index">7</span>Сборка и запуск</h3>
+      <div class="notice">
+        <strong>Сначала проверьте адрес.</strong>
+        <p>Токен отправляется только на <code>upstream.baseUrl</code> из <code>access.json</code>. Убедитесь, что это адрес вашего каталога. Используйте отдельный токен каталога только для чтения. Сервер не может проверить его права.</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Проект сервера</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>npm ci --ignore-scripts
+npm run build</code></pre>
+      </div>
+      <p>Передайте токен в переменной окружения процесса <code>BACKSTAGE_TOKEN</code> и запустите собранный сервер.</p>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Проект сервера</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>node dist/main.js</code></pre>
+      </div>
+      <p>MCP-хост запускает сервер как дочерний процесс с этой командой и переменной. Сервер работает по MCP через стандартные потоки ввода и вывода (stdio). Запускайте <code>node</code> напрямую. Стандартный поток вывода несёт только протокол, а обёртка вроде npm-скрипта добавляет туда свои строки.</p>
+      <p>Если запуск не удался, сервер пишет причину в стандартный поток ошибок и завершается с кодом 1. Проверьте, не в этом ли дело: нет токена, некорректный контракт или адрес без HTTPS. Ошибки запуска перечислены в <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md#when-the-server-does-not-start">README проекта</a>.</p>
+    </section>
+
+    <section>
+      <h2 id="change-access">Изменение доступа</h2>
+      <p>Начните новый разговор в той же папке, где вы запустили агента на шаге 3. В проекте есть всё, что скиллу нужно из первого разговора.</p>
+      <div class="snippet prompt">
+        <div class="snippet-head">
+          <span>Сообщение агенту</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <blockquote><p data-source lang="en">Use the vox-mechanica skill. The on-call engineers have taken responsibility for ledger. Add this service to the server in ./payments-catalog.</p></blockquote>
+      </div>
+      <ol class="steps">
+        <li><strong>Проверка исходного состояния.</strong> Скилл читает проект и запускает его проверку, прежде чем что-то менять. Если проверка не проходит, он останавливается. Он просит причину, если её не хватает, и проверяет, поддерживается ли новый список.</li>
+        <li><strong>Просмотр предложения.</strong> Вы видите, какие строки появятся в карточке или исчезнут из неё и какие отказы останутся без изменений. Скилл ждёт вашего «да».</li>
+      </ol>
+      <div class="paper">
+        <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/ACCESS.md">ACCESS.md</a><span>+1 строка</span></div>
+        <pre lang="en" class="access diff" translate="no"><span class="row"><b> Purpose      </b>Routing incidents of payment services</span>
+<span class="row"><b> Services     </b>checkout — The on-call engineers handle checkout incidents</span>
+<span class="row added"><b>+             </b>ledger — The on-call engineers have taken responsibility for ledger</span>
+<span class="row"><b> Request      </b><span class="path">GET /entities/<wbr><span class="segment">by-name/</span><wbr>component/<wbr>default/<wbr>{service}</span></span></pre>
+      </div>
+      <ol class="steps" start="3">
+        <li><strong>Подготовка изменения.</strong> После вашего «да» скилл редактирует только <code>allow</code> в <code>access.json</code>. Он запускает <code>npm run card</code>, а затем <code>npm run check</code> с ожиданиями, подготовленными для нового списка. Если любая из команд не проходит, он отменяет свои изменения в этих двух файлах.</li>
+        <li><strong>Одобрение через ревью.</strong> Прочитайте фактические изменения в <code>access.json</code> и <code>ACCESS.md</code> вместе с результатом проверки. В контракте добавляется четыре строки, в карточке — одна. Код сервера, проверка и примеры не меняются.</li>
+      </ol>
+      <p>Если сервер запущен, после одобрения изменения перезапустите его, чтобы он использовал новый список сервисов. Здесь меняется только этот список. Изменения описания инструмента, адреса или кода требуют отдельного ревью.</p>
+      <a class="text-link" href="how-it-works.html#change">Сравнить два файла <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+    </section>
+
+    <section>
+      <h2 id="without-an-agent">Без агента</h2>
+      <p>Чтобы вручную попробовать <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/examples/backstage-owner">эталонный проект</a>, возьмите шаблон и <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/access.json">контракт из примера</a>. Запустите это из корня клонированного репозитория.</p>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Корень репозитория</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>project="$(mktemp -d)/payments-catalog"
+cp -R skills/vox-mechanica/template "$project"
+cp examples/backstage-owner/access.json "$project/access.json"
+(cd "$project" &amp;&amp; npm ci --ignore-scripts &amp;&amp; npm run card &amp;&amp; npm run check &amp;&amp; npm run check:sensitivity)
+cmp "$project/ACCESS.md" examples/backstage-owner/ACCESS.md</code></pre>
+      </div>
+      <p>Команда создаёт временный проект и запускает обе проверки. Собранная карточка должна совпадать с <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/ACCESS.md">эталонной карточкой</a> байт в байт. Если они совпадают, <code>cmp</code> ничего не выводит.</p>
+    </section>
+
+    <section>
+      <h2 id="when-it-stops">Когда скилл останавливается</h2>
+      <p><strong>До первого вопроса</strong> скилл останавливается, если задаче нужны другой API или другая операция, поиск по каталогу, запись, другие поля в результате, разные права для разных пользователей, проверка членства или сервер с общим доступом по HTTP.</p>
+      <p><strong>Прежде чем создать или изменить проект,</strong> скилл останавливается, если список — не один только <code>checkout</code> и не <code>checkout</code> вместе с <code>ledger</code> или если базовый путь отличается от <code>/api/catalog</code>. Он останавливается и тогда, когда вам нужна уверенность, что в именах групп нет персональных данных.</p>
+      <p>Скилл объясняет ограничение. Его инструкции запрещают менять код шаблона или независимые примеры, чтобы приспособить их к другой задаче.</p>
+      <a class="text-link" href="index.html#limits">Все ограничения <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+    </section>
+  </div>
+</div>
+</main>
+<footer>
+  <div class="wrap foot">
+    <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
+    <nav aria-label="Проект">
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скилл 0.1.2</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DESIGN.md">Дизайн 0.5</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
+      <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -103,6 +103,7 @@ These two lines are options, not a whole command. The demonstration ran without 
 
 | Document | What to look for in it |
 |---|---|
+| [Website](https://killabayte.github.io/vox-mechanica-mcp/) | The overview, the diagrams of how it works and the step-by-step guide, in three language versions |
 | [Design](docs/DESIGN.md) | The scenario, how it works, the contract, context size, protections, the checks and when the first version is done |
 | [Skill](skills/vox-mechanica/SKILL.md) | The instructions that Claude Code follows: the interview, a new server, a change of access |
 | [Project template](skills/vox-mechanica/template/README.md) | The server, its start, the check and the access card, as every made project has them |
@@ -112,6 +113,14 @@ These two lines are options, not a whole command. The demonstration ran without 
 | [ADR-002](docs/ADR-002.md) | Why design 0.3 was cut down, which options were considered, and the decisions of 0.5 |
 
 The tasks are kept in [GitHub Issues](https://github.com/killabayte/vox-mechanica-mcp/issues).
+
+## Website
+
+The website with the guides is at https://killabayte.github.io/vox-mechanica-mcp/, in English, in Ukrainian and in a third version under the tab «СНГ».
+
+- **Where it is.** The folder [`site/`](site) holds static files, and there is no build step. Every page exists three times with the same structure: `site/NAME.html`, `site/uk/NAME.html` and `site/cis/NAME.html`.
+- **To change a text,** change the same place in all three files. Commands and code are the same in all three.
+- **To publish,** run `make publish-site` after the change is merged into `main`. The command publishes the `site/` folder of `origin/main` on `gh-pages`, the branch served by GitHub Pages. It checks out nothing and preserves the publication history. If another publication advances `gh-pages` after the command reads its tip, Git refuses a conflicting push.
 
 ## What is kept in the repository
 
