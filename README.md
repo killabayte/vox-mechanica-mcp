@@ -2,9 +2,9 @@
 
 *Describe it. Forge it. Own it.*
 
-Vox Mechanica MCP is a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The skill was checked end to end on one scenario in Claude Code. A run of the same skill in Codex is planned separately.
+Vox Mechanica MCP is a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The skill was checked end to end on one scenario, in Claude Code and, unchanged, in Codex.
 
-**Project status.** The first version exists and covers one scenario, described below. The repository holds the design of version 0.5, the [skill](skills/vox-mechanica/SKILL.md), its [project template](skills/vox-mechanica/template/README.md) and the [record of the end-to-end demonstration](docs/DEMONSTRATION.md): Claude Code prepared the server of the scenario with the skill and widened its access in a new conversation, and both projects passed the check without repair by hand. What comes after the first version is not decided.
+**Project status.** The first version exists and covers one scenario, described below. The repository holds the design of version 0.5, the [skill](skills/vox-mechanica/SKILL.md), its [project template](skills/vox-mechanica/template/README.md) and the [record of the end-to-end demonstration](docs/DEMONSTRATION.md): Claude Code prepared the server of the scenario with the skill and widened its access in a new conversation, and both projects passed the check without repair by hand. Codex then did the same with the unchanged skill.
 
 ## Why
 
@@ -46,7 +46,7 @@ The contract and the card of this example, written by hand, are in [`examples/ba
 
 ## Use it
 
-The skill is one directory, [`skills/vox-mechanica/`](skills/vox-mechanica): the instructions `SKILL.md` and the project template. There is no installer. You need Claude Code, Node.js and npm. It was tried with Claude Code 2.1.358, Node.js 22.6.0 and npm 10.8.2 on macOS.
+The skill is one directory, [`skills/vox-mechanica/`](skills/vox-mechanica): the instructions `SKILL.md` and the project template. There is no installer. You need Claude Code or Codex, Node.js and npm. It was tried with Claude Code 2.1.358 and Codex CLI 0.167.0, Node.js 22.6.0 and npm 10.8.2 on macOS.
 
 1. **Get the repository.**
 
@@ -71,6 +71,24 @@ The skill is one directory, [`skills/vox-mechanica/`](skills/vox-mechanica): the
 
 The finished project builds, starts and checks itself without the skill and without a model. Its own README says how.
 
+**With Codex** the skill goes into `.agents/skills/` of the folder where you start Codex, and you ask in the same words:
+
+```sh
+mkdir -p .agents/skills
+test ! -e .agents/skills/vox-mechanica && cp -R vox-mechanica-mcp/skills/vox-mechanica .agents/skills/vox-mechanica
+```
+
+The check of a project starts a mock API on the loopback address. Codex's sandbox for writing in a workspace has no network as it comes, and there the check ends with `listen EPERM: operation not permitted 127.0.0.1`. The demonstration gave Codex two options, which select that sandbox and allow network access in it:
+
+```text
+-c sandbox_mode=workspace-write
+-c sandbox_workspace_write.network_access=true
+```
+
+The second option permits every network access of a command, not only the loopback address.
+
+These two lines are options, not a whole command. The demonstration ran without a terminal dialogue. `codex exec` got the two options, `--skip-git-repo-check` because the start folder was no Git repository, and the task as its first message. Each answer of the owner went into the same conversation with `codex exec resume`. A session of Codex in the terminal was not tried. All of this was tried with Codex CLI 0.167.0 on macOS.
+
 ## Limits
 
 - Read only. One language, TypeScript. Started over stdio.
@@ -87,7 +105,7 @@ The finished project builds, starts and checks itself without the skill and with
 | [Design](docs/DESIGN.md) | The scenario, how it works, the contract, context size, protections, the checks and when the first version is done |
 | [Skill](skills/vox-mechanica/SKILL.md) | The instructions that Claude Code follows: the interview, a new server, a change of access |
 | [Project template](skills/vox-mechanica/template/README.md) | The server, its start, the check and the access card, as every made project has them |
-| [Demonstration](docs/DEMONSTRATION.md) | What the two conversations of the first scenario did, what was checked independently and what the record does not show |
+| [Demonstration](docs/DEMONSTRATION.md) | What the two conversations of the first scenario did in Claude Code and in Codex, what was checked independently and what the record does not show |
 | [Competitors](docs/COMPETITORS.md) | What is on the market, which features we take, and what we found about gRPC, context size and security |
 | [ADR-002](docs/ADR-002.md) | Why design 0.3 was cut down, which options were considered, and the decisions of 0.5 |
 
