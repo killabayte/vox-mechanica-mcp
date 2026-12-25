@@ -1,6 +1,6 @@
 # Vox Mechanica MCP · Design
 
-**Version 0.5 · 24 December 2026 · Implemented so far: the acceptance data and a minimal server of the first scenario**
+**Version 0.5 · 24 December 2026 · Implemented so far: the acceptance data, a minimal server and the check through MCP, for the first access version of the first scenario**
 
 [Competitors and chosen features](COMPETITORS.md) · [ADR-002: why design 0.3 was cut down, and the decisions of 0.5](ADR-002.md)
 
@@ -212,7 +212,7 @@ The output schema permits exactly two forms, a success with `service` and `owner
 
 The tool list uses `ttlMs: 0` and `cacheScope: "private"`.
 
-The tool definition is limited to 2,048 bytes and each tool result to 512 bytes. Both limits apply to compact UTF-8 JSON, excluding the JSON-RPC envelope. The automated check planned for issue #4 will measure them. With SDK 2.6.0 on revision 2026-07-28, every result carries the server name and version, and they count towards its size. That is why the contract limits the length of the server name. These measurements do not predict the number of tokens a host puts into context.
+The tool definition is limited to 2,048 bytes and each tool result to 512 bytes. Both limits apply to compact UTF-8 JSON, excluding the JSON-RPC envelope. The check measures them on the messages that the server writes. With SDK 2.6.0 on revision 2026-07-28, every result carries the member `resultType` and the server name and version, and they count towards its size. That is why the contract limits the length of the server name. These measurements do not predict the number of tokens a host puts into context.
 
 The server keeps to MCP revision 2026-07-28 over stdio. gRPC is not a standard MCP transport, and it reduces bytes on the wire, not what the model reads. The sources are in the [review](COMPETITORS.md).
 
@@ -266,6 +266,8 @@ The check is started with one command from the server project.
 **Independence of the expectations.** The expected results are in `tests/` and are not derived from the rules of the contract. Otherwise the check would confirm its own assumptions. The expectations of both access versions are prepared in advance, and the skill does not change them. The ban on `billing` stays a separate example after `ledger` is added.
 
 **The definition stays the same.** The check compares the name, description, input schema, output schema and annotations across fresh starts and both access versions. The allow list never enters the definition.
+
+**Implemented so far.** Steps 1 to 5 for the first access version. The second access version, the comparison of the definition across both versions and step 6 come with the access card.
 
 **Sensitivity of the check.** Two violations are planted in the server, one at a time: an API request on a `NOT_ALLOWED` refusal, and the value of a hidden field with a canary marker in `ownerTeam`. The check must fail on each and name the reason. Before the violations are planted and after they are removed, the ordinary check passes.
 
