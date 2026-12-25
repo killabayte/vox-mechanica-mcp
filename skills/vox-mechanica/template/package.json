@@ -1,5 +1,5 @@
 {
-  "name": "payments-catalog",
+  "name": "backstage-service-owner",
   "version": "0.1.0",
   "private": true,
   "description": "An MCP server that tells which team owns a service in the Backstage catalog. It answers only for the services listed in access.json.",
