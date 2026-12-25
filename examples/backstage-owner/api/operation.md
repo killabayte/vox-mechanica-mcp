@@ -59,3 +59,16 @@ If any of the four does not hold, the answer is the refusal `OWNER_UNAVAILABLE`.
 | `SOURCE_UNAVAILABLE` | A connection error, a redirect, the time or size limit exceeded, a response that cannot be processed, or an HTTP error other than 404 | One attempt |
 
 `service` in the result is the validated input, and `ownerTeam` is the validated group name. Messages of the API are never copied into a result, an error or a log.
+
+## The rows of the access card
+
+The access card [`ACCESS.md`](../ACCESS.md) takes the four rows of the block below from this file, word for word. `npm run card` reads them and never changes this file.
+
+```text card-rows
+Request      GET /entities/by-name/component/default/{service}
+Limits       60 calls in 60 s per process · 5 s · 256 KiB · no redirects
+Returns      service, ownerTeam · one matching group in default
+Data         Group identifier only · may contain personal data
+```
+
+No card is built, and the check fails, when this file does not hold exactly one such block with exactly these four rows, or when the request or a number of the row `Limits` is not the one of the server code. The rest of this file is explanation, and no program compares it with anything.

@@ -1,6 +1,6 @@
 # Vox Mechanica MCP · Design
 
-**Version 0.5 · 24 December 2026 · Implemented so far: the acceptance data, a minimal server, the check through MCP and the test of its sensitivity, for the first access version of the first scenario**
+**Version 0.5 · 24 December 2026 · Implemented so far: the acceptance data, a minimal server, the access card, the check through MCP for both access versions and the test of its sensitivity, for the first scenario**
 
 [Competitors and chosen features](COMPETITORS.md) · [ADR-002: why design 0.3 was cut down, and the decisions of 0.5](ADR-002.md)
 
@@ -267,13 +267,15 @@ The check is started with one command from the server project.
 
 **The definition stays the same.** The check compares the name, description, input schema, output schema and annotations across fresh starts and both access versions. The allow list never enters the definition.
 
-**Implemented so far.** Steps 1 to 5 for the first access version, and the two planted violations of the paragraph below. The second access version, the comparison of the definition across both versions and step 6 come with the access card.
+**Implemented so far.** All six steps and the two planted violations of the paragraph below. One run of the check covers one access version: the one whose prepared expectations name the same services as the `allow` list of `access.json`. In both versions the definition is compared with the same reviewed expectation, so it is the same in both.
 
 **Sensitivity of the check.** Two violations are planted in the server, one at a time: an API request on a `NOT_ALLOWED` refusal, and the value of a hidden field with a canary marker in `ownerTeam`. The check must fail on each and name the reason. Before the violations are planted and after they are removed, the ordinary check passes.
 
 ## 8. The access card and a change of rights
 
 The card `ACCESS.md` is built from `access.json` and the description of the supported operation. The check detects a disagreement with either source. The card fits on one screen.
+
+The values of the contract are written on the card as they are, the services in the order of the contract. The rows `Request`, `Limits`, `Returns` and `Data` come from one marked block of the [description of the operation](../examples/backstage-owner/api/operation.md). The request and the numbers of that block must be the ones of the server code, or no card is built. The same sources give the same bytes, so the check compares the card with a fresh build.
 
 ```text
 Server       payments-catalog
@@ -282,12 +284,12 @@ Source       https://catalog.example.org/api/catalog
 Credential   BACKSTAGE_TOKEN
 
 Tool         get_service_owner
-Description  Find the team that owns a service by its exact name.
-             If the team is unavailable, say so and do not guess.
+Description  Find the team that owns a service by its exact name. If the team is
+             unavailable, say so and do not guess.
 Purpose      Routing incidents of payment services
-Services     checkout — the on-call engineers handle checkout incidents
+Services     checkout — The on-call engineers handle checkout incidents
 Request      GET /entities/by-name/component/default/{service}
-Limits       60 calls/minute per process · 5 s · 256 KiB · no redirects
+Limits       60 calls in 60 s per process · 5 s · 256 KiB · no redirects
 Returns      service, ownerTeam · one matching group in default
 Data         Group identifier only · may contain personal data
 No request   Invalid input · NOT_ALLOWED · RATE_LIMITED
@@ -304,10 +306,10 @@ How a change of rights goes.
 
 ```diff
   Purpose      Routing incidents of payment services
-  Services     checkout — the on-call engineers handle checkout incidents
-+              ledger — the on-call engineers have taken responsibility for ledger
+  Services     checkout — The on-call engineers handle checkout incidents
++              ledger — The on-call engineers have taken responsibility for ledger
   Request      GET /entities/by-name/component/default/{service}
-  Limits       60 calls/minute per process · 5 s · 256 KiB · no redirects
+  Limits       60 calls in 60 s per process · 5 s · 256 KiB · no redirects
 ```
 
 There is no separate approval system. If the code of the field selection or of the HTTP client changes, the diff of the card alone is not enough: those changes are part of the review too.

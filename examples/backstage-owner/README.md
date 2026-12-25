@@ -2,20 +2,21 @@
 
 This is the only scenario of the first version, described in section 3 of the [design](../../docs/DESIGN.md): the payments on-call engineers ask which team owns the service `checkout`, and a week later the access is widened to `ledger`.
 
-**Status.** The directory holds the acceptance data, a minimal server with the first access version, the check that runs the acceptance data of that version against the server, and a test that this check fails on two planted violations. The access card, the second access version, the template and the skill come after it. The acceptance data was written first so that the expectations do not follow the implementation.
+**Status.** The directory holds the acceptance data, a minimal server, the access card, the check that runs the acceptance data of either access version against the server, and a test that this check fails on two planted violations. The template and the skill come after it. The acceptance data was written first so that the expectations do not follow the implementation.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [`access.json`](access.json) | The contract: the access decisions of version 1 |
-| [`src/`](src) | The server: the contract validator, the tool with the rate limit and the allow list, the one request and the owner rule |
+| [`access.json`](access.json) | The contract: the access decisions |
+| [`ACCESS.md`](ACCESS.md) | The access card: the same decisions and the limits of the operation in plain words, on one screen. Built by `npm run card` |
+| [`src/`](src) | The server: the contract validator, the tool with the rate limit and the allow list, the one request and the owner rule. Also the builder of the access card, `card.ts` and `write-card.ts` |
 | `package.json`, `package-lock.json`, `tsconfig.json` | The exact dependency versions and the build settings |
 | [`api/backstage-catalog.openapi.yaml`](api/backstage-catalog.openapi.yaml) | The saved part of the Backstage catalog API: the operation `GetEntityByName` and what it refers to |
-| [`api/operation.md`](api/operation.md) | The description of the supported operation: the request, the owner rule, the accepted group names, the refusals, and the sources |
+| [`api/operation.md`](api/operation.md) | The description of the supported operation: the request, the owner rule, the accepted group names, the refusals, the sources, and the four rows that the access card takes from it |
 | [`api/NOTICE`](api/NOTICE) | The attribution for the saved part of the Backstage API |
 | [`tests/acceptance/`](tests/acceptance/README.md) | The independent examples: inputs, mock API responses, expected results and expected requests for both access versions |
-| [`tests/check.mjs`](tests/check.mjs) | The check: runs the examples against the built server through an MCP client |
+| [`tests/check.mjs`](tests/check.mjs) | The check: runs the examples against the built server through an MCP client, and compares the access card with a fresh build |
 | [`tests/mock-api.mjs`](tests/mock-api.mjs) | The mock API of the check, which records every request |
 | [`tests/sensitivity.mjs`](tests/sensitivity.mjs) | The sensitivity of the check: plants two violations in a copy of the server and requires the check to fail on each |
 | [`tests/entry.mjs`](tests/entry.mjs) | The test entry point: starts the server against the mock API. Not part of a production start |
@@ -27,7 +28,31 @@ This is the only scenario of the first version, described in section 3 of the [d
 | 1 | `checkout` | The on-call engineers handle checkout incidents |
 | 2 | `checkout`, `ledger` | A developer asks to add `ledger` a week later |
 
-The tool, its input and its output are the same in both versions. Only the list of allowed services differs. `access.json` is version 1.
+The tool, its input and its output are the same in both access versions. Only the list of allowed services differs. The `allow` list of `access.json` decides which access version the project has, and the card [`ACCESS.md`](ACCESS.md) shows the services. The contract format version, the field `version` of `access.json`, is 1 in both.
+
+## The access card and a change of access
+
+[`ACCESS.md`](ACCESS.md) says in plain words who gets which access: the server, the address, the credential, the tool, the allowed services with their reasons, the request, the limits and the refusals. It is built, not written by hand:
+
+```sh
+npm run card
+```
+
+The command builds the project and writes `ACCESS.md` from two sources. It changes no other file.
+
+- **The contract [`access.json`](access.json)** gives the server, the address, the credential, the tool with its description and purpose, the allowed services in their order, and the refusal codes. Its values are written as they are.
+- **The description of the supported operation, [`api/operation.md`](api/operation.md),** gives the rows `Request`, `Limits`, `Returns` and `Data` from its one block of card rows. The request and the numbers of the row `Limits` must be the ones of the server code, or no card is built.
+
+The same sources give the same bytes. The size limits on the card are the ones that the check measures.
+
+**A change of access** is a change of `access.json`, followed by `npm run card` and `npm run check`. A reviewer reads the difference of the card. Adding `ledger` shows as one line:
+
+```diff
+ Services     checkout — The on-call engineers handle checkout incidents
++             ledger — The on-call engineers have taken responsibility for ledger
+```
+
+The check then takes the expectations that were prepared for the new list of services. It fails when none were prepared for that list. The code of the check and the expectations do not change.
 
 ## Build and start
 
@@ -62,11 +87,12 @@ The command builds the server and runs [`tests/check.mjs`](tests/check.mjs). The
 
 1. It starts a mock API on the loopback address. The mock returns the prepared responses of the acceptance data and records every request.
 2. For each of the 17 examples it starts the built server as a new process and calls it with the MCP client of the SDK over protocol revision 2026-07-28.
-3. It compares the tool definition and the cache hints with `tool.json`, and every result and every recorded request with `expected.v1.json`. A result is compared twice: as the client returns it and as the server wrote it.
+3. It compares the tool definition and the cache hints with `tool.json`, and every result and every recorded request with the prepared expectations of the access version: `expected.v1.json` or `expected.v2.json`, the one that names the same services as the `allow` list of `access.json`. A result is compared twice: as the client returns it and as the server wrote it.
 4. It measures the tool definition and every result and compares the sizes with the limits of `tool.json`.
 5. It searches everything the server wrote to stdout and stderr for the markers of `canaries.json`. The fake token is one of them.
+6. It builds the access card from `access.json` and `api/operation.md` and compares it with the file `ACCESS.md` byte for byte. A missing or outdated card fails the check. The check never writes the card.
 
-The check prints one line for each example, the measured sizes and `The check passed.`, and ends with exit status 0. After any difference the exit status is 1, and the report names the example, the call and what differs. The report does not repeat values that the server produced.
+The check prints one line for each example and one for the card, then the access version, the measured sizes and `The check passed.`, and ends with exit status 0. After any difference the exit status is 1, and the report names the example, the call and what differs. The report does not repeat values that the server produced.
 
 **The test entry point** [`tests/entry.mjs`](tests/entry.mjs) starts the same server code as `dist/main.js`, with three differences:
 
@@ -74,7 +100,9 @@ The check prints one line for each example, the measured sizes and `The check pa
 - The token is the fake one of the acceptance data. The entry point takes no address and no token from the environment.
 - The clock of the rate limit is set by the check, so the rate example does not wait a minute.
 
-**What the check does not cover:** the second access version, the limits of 5 seconds and 256 KiB, which have no example in the acceptance data, and a real catalog.
+**One run covers one access version.** If `access.json` allows a set of services for which no expectations were prepared, the check fails before it starts a server. In both access versions the tool definition is compared with the same `tool.json`, so it is the same in both.
+
+**What the check does not cover:** the limits of 5 seconds and 256 KiB, which have no example in the acceptance data, the text of `api/operation.md` outside its block of card rows, and a real catalog.
 
 ### Sensitivity of the check
 
@@ -86,14 +114,14 @@ A check that never fails shows nothing. This command plants two violations in th
 
 | Name | Planted violation | What the check must report |
 |---|---|---|
-| `extra-request` | An API request on a `NOT_ALLOWED` refusal. The refusal itself stays correct | `1 API request(s) instead of 0` in `billing-not-allowed` and `ledger-one-group`, and in no other example |
-| `canary` | The owner is taken from `spec.owner`, a field of the API response that the server must not read. Its value is a valid group name, so the result still fits the output schema | `"vox-canary-" appears on stdout` in `checkout-one-group` and `rate-limit`, and in no other example |
+| `extra-request` | An API request on a `NOT_ALLOWED` refusal. The refusal itself stays correct | `1 API request(s) instead of 0` in the examples that expect `NOT_ALLOWED`, and in no other: `billing-not-allowed` and `ledger-one-group` in access version 1, `billing-not-allowed` alone in access version 2 |
+| `canary` | The owner is taken from `spec.owner`, a field of the API response that the server must not read. Its value is a valid group name, so the result still fits the output schema | `"vox-canary-" appears on stdout` in `checkout-one-group` and `rate-limit`, and in no other example, in both access versions. The mock response of `ledger` has no marker in that field |
 
 `npm run check:sensitivity -- extra-request` and `npm run check:sensitivity -- canary` plant one violation alone, between the two ordinary checks.
 
 Each violation is planted in a fresh copy of the project in a temporary directory. One piece of the source is replaced there, the copy is built and checked, and the copy is removed. The source in this directory is only read.
 
-A run that ends with `The check is sensitive to both violations.` and exit status 0 means that the check passed on the unchanged server, ran to its end and failed on each planted violation in exactly the expected examples with the expected reason, and passed again. A check that misses a violation, fails for the reason of the other one, or does not finish its report makes the command fail.
+A run that ends with `The check is sensitive to both violations.` and exit status 0 means that the check passed on the unchanged server, ran to its end and failed on each planted violation in exactly the expected examples with the expected reason while the line of the access card stayed `ok`, and passed again in the same access version. A check that misses a violation, fails for the reason of the other one, or does not finish its report makes the command fail.
 
 ## When the server does not start
 

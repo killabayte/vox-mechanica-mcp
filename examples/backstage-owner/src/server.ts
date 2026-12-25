@@ -10,9 +10,9 @@ import type { CallToolResult, JsonSchemaType, StandardSchemaWithJSON } from '@mo
 import type { Contract } from './contract.js';
 import { GROUP_PATTERN, NAME_MAX_LENGTH, SERVICE_PATTERN, authorizationHeader, findOwnerTeam } from './operation.js';
 
-const TOOL_NAME = 'get_service_owner';
-const RATE_LIMIT_CALLS = 60;
-const RATE_WINDOW_MS = 60_000;
+export const TOOL_NAME = 'get_service_owner';
+export const RATE_LIMIT_CALLS = 60;
+export const RATE_WINDOW_MS = 60_000;
 
 const INPUT_SCHEMA: JsonSchemaType = {
   type: 'object',

@@ -14,6 +14,10 @@
  * A violation is planted in a fresh copy of the project in a temporary
  * directory: one piece of the source is replaced there, the copy is built, and
  * the check of the copy runs against it. The project itself is only read.
+ *
+ * The script works in both access versions. Which examples must fail depends
+ * on the version: in version 2 `ledger` is allowed, so a call for it is no
+ * longer a refusal.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -23,16 +27,19 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const project = fileURLToPath(new URL('..', import.meta.url));
-const COPIED = ['src', 'tests', 'access.json', 'package.json', 'tsconfig.json'];
+const COPIED = ['src', 'tests', 'api', 'access.json', 'ACCESS.md', 'package.json', 'tsconfig.json'];
+/** The line of the access card follows the lines of the examples in a report of the check. It is not an example. */
+const CARD = 'ACCESS.md';
 const exampleIds = JSON.parse(
   readFileSync(new URL('./acceptance/examples.json', import.meta.url), 'utf8'),
 ).examples.map((example) => example.id);
 
 /**
  * The planted violations. `written` is the text of the source and `planted`
- * what replaces it. The check must fail in exactly `examples` and print
- * `reason` under each of them. `kind` recognizes every reason of this sort:
- * the check of the other violation must print none of them.
+ * what replaces it. The check must fail in exactly the `examples` of the
+ * access version and print `reason` under each of them. `kind` recognizes
+ * every reason of this sort: the check of the other violation must print none
+ * of them.
  */
 const VIOLATIONS = [
   {
@@ -44,7 +51,8 @@ const VIOLATIONS = [
           await findOwnerTeam(baseUrl, authorization, service);
           return result({ code: 'NOT_ALLOWED' });
         }`,
-    examples: ['billing-not-allowed', 'ledger-one-group'],
+    // The examples that expect NOT_ALLOWED in the version.
+    examples: { 1: ['billing-not-allowed', 'ledger-one-group'], 2: ['billing-not-allowed'] },
     reason: 'step 1, call 1: 1 API request(s) instead of 0',
     kind: /API request/,
   },
@@ -54,7 +62,8 @@ const VIOLATIONS = [
     file: 'src/operation.ts',
     written: `const target = (owners[0] as Record<string, unknown>)['targetRef'];`,
     planted: `const target = (entity['spec'] as Record<string, unknown> | undefined)?.['owner'];`,
-    examples: ['checkout-one-group', 'rate-limit'],
+    // The mock response of ledger has no marker in the hidden field, so that example passes in version 2 as well.
+    examples: { 1: ['checkout-one-group', 'rate-limit'], 2: ['checkout-one-group', 'rate-limit'] },
     reason: '"vox-canary-" appears on stdout',
     kind: /appears on std(out|err)/,
   },
@@ -68,49 +77,70 @@ function runNode(directory, args) {
 }
 
 /**
- * Runs the check in a directory and reads its report: the examples that
- * failed with the reasons printed under them, and the summary line. The
- * report is complete when it has one line for every example, in order, and
- * ends with the verdict that fits the failures.
+ * Runs the check in a directory and reads its report: the access version, the
+ * examples that failed with the reasons printed under them, the line of the
+ * card, and the summary line. The report is complete when it has one line for
+ * every example, in order, then the line of the card, and ends with the
+ * verdict that fits the failures.
  */
 function runCheck(directory) {
   const { status, stdout } = runNode(directory, ['tests/check.mjs']);
   const lines = stdout.split('\n').filter((line) => line !== '');
   const reported = [];
   const failures = new Map();
+  let cardAgrees = false;
   let reasons;
   for (const line of lines) {
-    const example = /^(ok|FAILED)\s+(\S+)$/.exec(line);
+    const named = /^(ok|FAILED)\s+(\S+)$/.exec(line);
     const reason = /^ {8}- (.+)$/.exec(line);
-    if (example) {
-      reported.push(example[2]);
-      reasons = example[1] === 'FAILED' ? [] : undefined;
-      if (reasons !== undefined) failures.set(example[2], reasons);
+    if (named) {
+      reported.push(named[2]);
+      reasons = undefined;
+      if (named[2] === CARD) {
+        cardAgrees = named[1] === 'ok';
+      } else if (named[1] === 'FAILED') {
+        reasons = [];
+        failures.set(named[2], reasons);
+      }
     } else if (reason && reasons !== undefined) {
       reasons.push(reason[1]);
     }
   }
-  const verdict = failures.size === 0 ? /^The check passed\.$/ : /^The check failed: [0-9]+ problem\(s\)\.$/;
-  const complete = reported.join('\n') === exampleIds.join('\n') && verdict.test(lines.at(-1) ?? '');
-  return { status, failures, complete, summary: lines.find((line) => line.startsWith('Examples: ')) };
+  const passed = failures.size === 0 && cardAgrees;
+  const verdict = passed ? /^The check passed\.$/ : /^The check failed: [0-9]+ problem\(s\)\.$/;
+  const complete = reported.join('\n') === [...exampleIds, CARD].join('\n') && verdict.test(lines.at(-1) ?? '');
+  const version = lines.map((line) => /^Access version ([0-9]+): /.exec(line)?.[1]).find((found) => found !== undefined);
+  return { status, failures, cardAgrees, complete, version, summary: lines.find((line) => line.startsWith('Examples: ')) };
 }
 
-/** The ordinary check of the unchanged project. It must pass with a complete report. */
-function ordinaryCheck() {
+/**
+ * The ordinary check of the unchanged project. It must pass with a complete
+ * report and name its access version. The last one must name the version of
+ * the first, `first`: the violations were shown against that version.
+ */
+function ordinaryCheck(first) {
   const check = runCheck(project);
   const wrong = [];
   if (check.status !== 0) wrong.push(`the check ended with exit status ${check.status ?? 'unknown'}, not 0`);
   if (!check.complete) wrong.push('the report of the check is not complete');
   if (check.failures.size > 0) wrong.push(`the check failed in ${[...check.failures.keys()].join(', ')}`);
-  return { wrong, notes: check.summary === undefined ? [] : [check.summary] };
+  if (check.complete && !check.cardAgrees) wrong.push(`the check failed on ${CARD}`);
+  if (check.version === undefined) {
+    wrong.push('the check did not name an access version');
+  } else if (first !== undefined && check.version !== first.version) {
+    wrong.push(`the check named access version ${check.version}, not the version of the first ordinary check`);
+  }
+  const notes = [check.version === undefined ? undefined : `Access version ${check.version}.`, check.summary];
+  return { wrong, version: check.version, notes: notes.filter((note) => note !== undefined) };
 }
 
 /**
  * Plants one violation in a fresh copy of the project and runs the check of
- * the copy. The check must run to its end and fail for the reason of this
- * violation. A report that names what is wrong never repeats output of the server.
+ * the copy. The check must run to its end and fail in exactly `examples`, for
+ * the reason of this violation. A report that names what is wrong never
+ * repeats output of the server.
  */
-function plantedCheck(violation) {
+function plantedCheck(violation, examples, version) {
   const copy = mkdtempSync(join(tmpdir(), 'vox-sensitivity-'));
   try {
     for (const name of COPIED) cpSync(join(project, name), join(copy, name), { recursive: true });
@@ -133,11 +163,13 @@ function plantedCheck(violation) {
     const wrong = [];
     if (check.status !== 1) wrong.push(`the check ended with exit status ${check.status ?? 'unknown'}, not 1`);
     if (!check.complete) wrong.push('the report of the check is not complete');
+    if (check.version !== version) wrong.push(`the check did not name the access version ${version}`);
+    if (check.complete && !check.cardAgrees) wrong.push(`the check failed on ${CARD}, which the violation does not change`);
     const failed = [...check.failures.keys()].sort().join(', ');
-    if (failed !== [...violation.examples].sort().join(', ')) {
-      wrong.push(`the check failed in ${failed || 'no example'}, not in exactly ${violation.examples.join(', ')}`);
+    if (failed !== [...examples].sort().join(', ')) {
+      wrong.push(`the check failed in ${failed || 'no example'}, not in exactly ${examples.join(', ')}`);
     }
-    for (const example of violation.examples) {
+    for (const example of examples) {
       if (check.failures.has(example) && !check.failures.get(example).includes(violation.reason)) {
         wrong.push(`${example} does not give the reason: ${violation.reason}`);
       }
@@ -164,23 +196,25 @@ function main() {
   }
   const violations = VIOLATIONS.filter((violation) => selected.length === 0 || violation.name === selected[0]);
 
-  const steps = [
-    ['the ordinary check passes', ordinaryCheck],
-    ...violations.map((violation) => [
-      `${violation.title}: the check fails in ${violation.examples.join(', ')}`,
-      () => plantedCheck(violation),
-    ]),
-    ['the ordinary check passes again', ordinaryCheck],
-  ];
-
   let failedSteps = 0;
-  for (const [title, step] of steps) {
-    const { wrong, notes = [] } = step();
+  const report = (title, { wrong, notes = [] }) => {
     console.log(`${wrong.length === 0 ? 'ok    ' : 'FAILED'}  ${title}`);
     for (const line of wrong) console.log(`        - ${line}`);
     if (wrong.length === 0) for (const note of notes) console.log(`        ${note}`);
     if (wrong.length > 0) failedSteps++;
+  };
+
+  const first = ordinaryCheck();
+  report('the ordinary check passes', first);
+  for (const violation of violations) {
+    const examples = violation.examples[first.version];
+    if (examples === undefined) {
+      report(violation.title, { wrong: ['the ordinary check did not name an access version that this script knows'] });
+    } else {
+      report(`${violation.title}: the check fails in ${examples.join(', ')}`, plantedCheck(violation, examples, first.version));
+    }
   }
+  report('the ordinary check passes again', ordinaryCheck(first));
   if (failedSteps > 0) {
     console.log('The sensitivity check failed.');
     return false;

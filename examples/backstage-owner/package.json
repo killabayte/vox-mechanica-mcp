@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "card": "tsc -p tsconfig.json && node dist/write-card.js",
     "check": "tsc -p tsconfig.json && node tests/check.mjs",
     "check:sensitivity": "tsc -p tsconfig.json && node tests/sensitivity.mjs"
   },

@@ -4,7 +4,7 @@
  * For every example of `tests/acceptance/examples.json` the check starts the
  * built server as a process of its own through the test entry point, calls it
  * with the MCP client of the SDK, and compares what it observes with the
- * expectations of the first access version:
+ * expectations of the access version of `access.json`:
  *
  * - the protocol revision, the tool definition and the cache hints,
  * - every result, as the client returns it and as the server wrote it,
@@ -12,9 +12,15 @@
  * - the size of the definition and of every result,
  * - everything the server wrote to stdout and stderr, searched for the markers.
  *
- * The expectations come only from the acceptance data. Nothing here uses the
- * code of the server to work out what is right. A report names what differs
- * and never repeats a value that the server produced.
+ * Then it compares the access card `ACCESS.md` with a fresh build of it from
+ * `access.json` and `api/operation.md`. It never writes the card.
+ *
+ * The expectations come only from the acceptance data. The check uses the
+ * prepared expectations whose services are the ones that `access.json` allows.
+ * Nothing here uses the code of the server to work out what is right, with one
+ * exception: the card has no expectation of its own, so it is right when it is
+ * exactly what the generator of the project builds. A report names what
+ * differs and never repeats a value that the server produced.
  */
 
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,6 +30,8 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { SIZE_LIMITS, accessCard } from '../dist/card.js';
+import { readContract } from '../dist/contract.js';
 import { startMockApi } from './mock-api.mjs';
 
 const REVISION = '2026-07-28';
@@ -38,7 +46,8 @@ const RESULT_MEMBERS = ['content', 'structuredContent', 'isError', 'resultType',
 const acceptance = new URL('./acceptance/', import.meta.url);
 const load = (file) => JSON.parse(readFileSync(new URL(file, acceptance), 'utf8'));
 const examples = load('examples.json');
-const expected = load('expected.v1.json');
+/** The expectations that were prepared in advance, one file for each access version. */
+const prepared = ['expected.v1.json', 'expected.v2.json'].map((file) => ({ file, ...load(file) }));
 const tool = load('tool.json');
 const canaries = load('canaries.json');
 
@@ -107,11 +116,11 @@ class RecordingStdio extends StdioClientTransport {
 }
 
 /** The acceptance data must name an expectation and a response for everything that is run. */
-function gapsInTheData() {
+function gapsInTheData(expected) {
   const gaps = [];
   const ids = examples.examples.map((example) => example.id);
   for (const id of Object.keys(expected.examples)) {
-    if (!ids.includes(id)) gaps.push(`expected.v1.json describes ${id}, which is not an example`);
+    if (!ids.includes(id)) gaps.push(`${expected.file} describes ${id}, which is not an example`);
   }
   for (const example of examples.examples) {
     const want = expected.examples[example.id];
@@ -221,8 +230,7 @@ function grouped(callProblems) {
 }
 
 /** Runs one example against a fresh server process and returns what was observed. */
-async function runExample(example, mock, clockFile) {
-  const want = expected.examples[example.id];
+async function runExample(example, want, mock, clockFile) {
   const problems = [];
   const callProblems = [];
   const seen = { calls: 0, results: 0, largestResultBytes: 0, definitionBytes: 0, revision: false, definition: false };
@@ -367,8 +375,45 @@ async function runExample(example, mock, clockFile) {
   return { problems: [...grouped(callProblems), ...new Set(problems)], ...seen };
 }
 
+/**
+ * How the card on disk differs from the one that the project builds now from
+ * `access.json` and the description of the operation.
+ */
+function cardDifferences(contract) {
+  const found = [];
+  const file = new URL('../ACCESS.md', import.meta.url);
+  let card;
+  try {
+    card = accessCard(contract, readFileSync(new URL('../api/operation.md', import.meta.url), 'utf8'));
+  } catch (error) {
+    // The generator names what is wrong in a sentence of its own.
+    found.push(`it cannot be built: ${error instanceof Error ? error.message : 'unexpected error'}`);
+  }
+  if (card !== undefined && (!existsSync(file) || readFileSync(file, 'utf8') !== card)) {
+    found.push('it is not the card of access.json and api/operation.md: run "npm run card" and review the difference');
+  }
+  if (!isDeepStrictEqual(SIZE_LIMITS, tool.sizeLimits)) found.push('its size limits are not the ones of tool.json');
+  return found;
+}
+
 async function main() {
-  const gaps = gapsInTheData();
+  const contract = readContract(new URL('../access.json', import.meta.url));
+  const services = contract.tools.get_service_owner.allow.map((entry) => entry.service);
+  // The order of the services does not matter here. Exactly one file must be for this set.
+  const matching = prepared.filter(
+    (version) => version.allow.length === services.length && version.allow.every((service) => services.includes(service)),
+  );
+  if (matching.length !== 1) {
+    console.log(
+      matching.length === 0
+        ? 'The check failed: access.json allows a set of services for which no expectations are prepared.'
+        : 'The check failed: more than one file of prepared expectations is for the services that access.json allows.',
+    );
+    return false;
+  }
+  const expected = matching[0];
+
+  const gaps = gapsInTheData(expected);
   if (gaps.length > 0) {
     for (const gap of gaps) console.log(`- ${gap}`);
     console.log('The check failed: the acceptance data are incomplete.');
@@ -383,7 +428,7 @@ async function main() {
   try {
     mock = await startMockApi({ authorization: examples.authorization, acceptance });
     for (const example of examples.examples) {
-      const run = await runExample(example, mock, join(directory, 'clock'));
+      const run = await runExample(example, expected.examples[example.id], mock, join(directory, 'clock'));
       console.log(`${run.problems.length === 0 ? 'ok    ' : 'FAILED'}  ${example.id}`);
       for (const problem of run.problems) console.log(`        - ${problem}`);
       if (run.problems.length > 0) total.failed++;
@@ -400,9 +445,15 @@ async function main() {
     rmSync(directory, { recursive: true, force: true });
   }
 
+  const card = cardDifferences(contract);
+  console.log(`${card.length === 0 ? 'ok    ' : 'FAILED'}  ACCESS.md`);
+  for (const problem of card) console.log(`        - ${problem}`);
+  total.problems += card.length;
+
   const count = examples.examples.length;
   const scheduled = examples.examples.flatMap((example) => example.steps).reduce((sum, step) => sum + timesOf(step), 0);
   console.log('');
+  console.log(`Access version ${expected.accessVersion}: ${expected.allow.join(', ')}.`);
   console.log(`Examples: ${count - total.failed} of ${count} agree. Tool calls: ${total.calls} of ${scheduled}. Results on stdout: ${total.results}.`);
   console.log(`Fresh starts: ${count}. Revision ${REVISION} on ${total.revision}. The expected tool definition and cache hints on ${total.definition}.`);
   console.log(`Tool definition: ${definitionBytes} bytes, limit ${tool.sizeLimits.toolDefinitionBytes}.`);
