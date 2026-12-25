@@ -2,7 +2,8 @@
  * The recording mock API of the check, and the redirect destination.
  *
  * Both listen on the loopback address at a port chosen by the system and keep
- * a log of every request they receive, the refused ones included.
+ * a log of every request they receive, the refused ones included. A request is
+ * logged when its headers arrive, so one that never ends stays in the log.
  *
  * The mock API answers `401` unless the request carries exactly one
  * `Authorization` header with the expected value, the prepared answer for a
@@ -42,15 +43,16 @@ export async function startMockApi({ authorization, acceptance }) {
   const redirectAddress = `http://127.0.0.1:${await listen(redirectTarget)}`;
 
   const api = createServer((request, response) => {
-    let bodyBytes = 0;
+    // Node keeps only the first of repeated Authorization headers, so the raw list is counted.
+    const sent = request.rawHeaders.filter((_, index) => index % 2 === 0 && /^authorization$/i.test(request.rawHeaders[index]));
+    const authorized = sent.length === 1 && request.headers.authorization === authorization;
+    const record = { line: `${request.method} ${request.url}`, authorized, bodyBytes: 0, complete: false };
+    requests.push(record);
     request.on('data', (chunk) => {
-      bodyBytes += chunk.length;
+      record.bodyBytes += chunk.length;
     });
     request.on('end', () => {
-      // Node keeps only the first of repeated Authorization headers, so the raw list is counted.
-      const sent = request.rawHeaders.filter((_, index) => index % 2 === 0 && /^authorization$/i.test(request.rawHeaders[index]));
-      const authorized = sent.length === 1 && request.headers.authorization === authorization;
-      requests.push({ line: `${request.method} ${request.url}`, authorized, bodyBytes });
+      record.complete = true;
       if (!authorized) {
         response.writeHead(401).end();
       } else if (prepared !== null && request.method === 'GET' && request.url === prepared.path) {
@@ -67,11 +69,18 @@ export async function startMockApi({ authorization, acceptance }) {
       }
     });
   });
-  const port = await listen(api);
+  const port = await listen(api).catch((error) => {
+    redirectTarget.close();
+    throw error;
+  });
 
   return {
     port,
-    /** Every request the mock API has received since the last `prepare`, in order: the request line, whether it was authorized, and the size of its body. */
+    /**
+     * Every request the mock API has received since the last `prepare`, in the
+     * order of arrival: the request line, whether it was authorized, the size
+     * of its body so far, and whether it has arrived completely.
+     */
     requests,
     /** Every request the redirect destination has received since the last `prepare`. */
     redirectRequests,

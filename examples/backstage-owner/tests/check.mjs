@@ -45,6 +45,11 @@ const canaries = load('canaries.json');
 const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const bytes = (value) => Buffer.byteLength(JSON.stringify(value), 'utf8');
 const timesOf = (step) => step.times ?? 1;
+/** True for a message on stdout whose result has a member that only a tool result has. */
+const carriesToolResult = (message) =>
+  isRecord(message) &&
+  isRecord(message.result) &&
+  ['content', 'structuredContent', 'isError'].some((member) => member in message.result);
 
 /**
  * The stdio transport of the SDK, which also keeps everything the server
@@ -190,6 +195,7 @@ function requestDifferences(recorded, wanted) {
       found.push(`API request ${number} does not carry exactly one Authorization header with the fake token`);
     }
     if (request.bodyBytes !== 0) found.push(`API request ${number} has a body`);
+    if (!request.complete) found.push(`API request ${number} did not arrive completely`);
   });
   return found;
 }
@@ -247,7 +253,8 @@ async function runExample(example, mock, clockFile) {
 
   try {
     await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS });
-    takeMessages();
+    // The messages of the negotiation are expected here. A tool result is not: no call was made yet.
+    if (takeMessages().some(carriesToolResult)) problems.push('the server wrote a tool result before the first call');
     seen.revision = client.getNegotiatedProtocolVersion() === REVISION;
     if (!seen.revision) problems.push(`the protocol revision is not ${REVISION}`);
 
