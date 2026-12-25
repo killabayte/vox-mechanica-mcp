@@ -2,7 +2,7 @@
 name: vox-mechanica
 description: Agree with a team on what an agent may read from their Backstage catalog, and prepare a small standalone MCP server that keeps to those limits and checks them. Also change the access of a server that was made this way. Use for "build an MCP server for our Backstage catalog", "the agent must find out which team owns a service", "add a service to the access of our MCP server", or when the user names Vox Mechanica.
 metadata:
-  version: 0.1.0
+  version: 0.1.1
 ---
 
 # Vox Mechanica

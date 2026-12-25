@@ -1,10 +1,11 @@
 /**
  * The check of the server through MCP. Usage: `npm run check`.
  *
- * For every example of `tests/acceptance/examples.json` the check starts the
- * built server as a process of its own through the test entry point, calls it
- * with the MCP client of the SDK, and compares what it observes with the
- * expectations of the access version of `access.json`:
+ * For every example of `tests/acceptance/examples.json` and every protocol
+ * revision of `tests/revisions.mjs` the check starts the built server as a
+ * process of its own through the test entry point, calls it with the MCP
+ * client of the SDK, and compares what it observes with the expectations of
+ * the access version of `access.json`:
  *
  * - the protocol revision, the tool definition and the cache hints,
  * - every result, as the client returns it and as the server wrote it,
@@ -33,13 +34,13 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { SIZE_LIMITS, accessCard } from '../dist/card.js';
 import { readContract } from '../dist/contract.js';
 import { startMockApi } from './mock-api.mjs';
+import { REVISIONS } from './revisions.mjs';
 
-const REVISION = '2026-07-28';
 const REQUEST_TIMEOUT_MS = 10_000;
 /**
  * The members a tool result may have. The SDK adds `resultType` and `_meta`
- * on this revision, and the client drops `resultType` again. Both count
- * towards the size.
+ * on revision 2026-07-28, and the client drops `resultType` again. Both count
+ * towards the size. On revision 2025-11-25 the same result comes without them.
  */
 const RESULT_MEMBERS = ['content', 'structuredContent', 'isError', 'resultType', '_meta'];
 
@@ -59,6 +60,17 @@ const carriesToolResult = (message) =>
   isRecord(message) &&
   isRecord(message.result) &&
   ['content', 'structuredContent', 'isError'].some((member) => member in message.result);
+/**
+ * True when a handshake result of the server names the revision: the answer
+ * to `initialize` gives it, and the answer to `server/discover` lists it.
+ */
+const namesRevision = (result, revision) =>
+  result.protocolVersion === revision ||
+  (Array.isArray(result.supportedVersions) && result.supportedVersions.includes(revision));
+/** The cache hints that a result of `tools/list` carries. A revision without hints gives an empty object. */
+const CACHE_HINTS = ['ttlMs', 'cacheScope'];
+const cacheHintsOf = (list) =>
+  Object.fromEntries(CACHE_HINTS.filter((member) => member in list).map((member) => [member, list[member]]));
 
 /**
  * The stdio transport of the SDK, which also keeps everything the server
@@ -132,6 +144,17 @@ function gapsInTheData(expected) {
     if (example.mock.body !== undefined && !existsSync(new URL(example.mock.body, acceptance))) {
       gaps.push(`${example.id} names a response file that does not exist`);
     }
+  }
+  // The revisions are required here, not taken from the data: a removed entry must not shorten the check.
+  const required = REVISIONS.map(({ revision }) => revision);
+  const described = isRecord(tool.cacheHints) ? Object.keys(tool.cacheHints) : [];
+  for (const revision of required) {
+    if (!described.includes(revision) || !isRecord(tool.cacheHints[revision])) {
+      gaps.push(`tool.json does not say which cache hints revision ${revision} carries`);
+    }
+  }
+  for (const key of described) {
+    if (!required.includes(key)) gaps.push(`tool.json has cache hints under ${key}, which is not a revision that the check runs`);
   }
   return gaps;
 }
@@ -229,8 +252,8 @@ function grouped(callProblems) {
   });
 }
 
-/** Runs one example against a fresh server process and returns what was observed. */
-async function runExample(example, want, mock, clockFile) {
+/** Runs one example on one protocol revision against a fresh server process and returns what was observed. */
+async function runExample(example, want, mock, clockFile, { revision, mode }) {
   const problems = [];
   const callProblems = [];
   const seen = { calls: 0, results: 0, largestResultBytes: 0, definitionBytes: 0, revision: false, definition: false };
@@ -256,15 +279,20 @@ async function runExample(example, want, mock, clockFile) {
     env: { VOX_TEST_API_PORT: String(mock.port), VOX_TEST_CLOCK_FILE: clockFile },
     stderr: 'pipe',
   });
-  const client = new Client({ name: 'vox-check', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
+  const client = new Client({ name: 'vox-check', version: '1.0.0' }, { versionNegotiation: { mode } });
   let requestsCompared = 0;
 
   try {
     await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS });
     // The messages of the negotiation are expected here. A tool result is not: no call was made yet.
-    if (takeMessages().some(carriesToolResult)) problems.push('the server wrote a tool result before the first call');
-    seen.revision = client.getNegotiatedProtocolVersion() === REVISION;
-    if (!seen.revision) problems.push(`the protocol revision is not ${REVISION}`);
+    const handshake = takeMessages();
+    if (handshake.some(carriesToolResult)) problems.push('the server wrote a tool result before the first call');
+    // Both are required, so that a fallback of either side to another revision does not count.
+    const negotiated = client.getNegotiatedProtocolVersion() === revision;
+    const named = handshake.some((message) => isRecord(message.result) && namesRevision(message.result, revision));
+    if (!negotiated) problems.push('the client did not negotiate this revision');
+    if (!named) problems.push('the handshake of the server does not name this revision');
+    seen.revision = negotiated && named;
 
     await client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS });
     const listed = takeMessages();
@@ -273,7 +301,7 @@ async function runExample(example, want, mock, clockFile) {
       problems.push(`the server wrote ${listed.length} message(s) for tools/list, not one result`);
     } else {
       const sameTools = isDeepStrictEqual(list.tools, tool.tools);
-      const sameHints = isDeepStrictEqual({ ttlMs: list.ttlMs, cacheScope: list.cacheScope }, tool.cacheHints);
+      const sameHints = isDeepStrictEqual(cacheHintsOf(list), tool.cacheHints[revision]);
       if (!sameTools) problems.push('the tools of tools/list differ from tool.json');
       if (!sameHints) problems.push('the cache hints of tools/list differ from tool.json');
       seen.definition = sameTools && sameHints;
@@ -420,25 +448,35 @@ async function main() {
     return false;
   }
 
-  const total = { failed: 0, problems: 0, calls: 0, results: 0, revision: 0, definition: 0 };
+  const total = { failed: 0, problems: 0, calls: 0, results: 0 };
+  const perRevision = new Map(REVISIONS.map(({ revision }) => [revision, { starts: 0, revision: 0, definition: 0 }]));
   let definitionBytes = 0;
-  let largest = { bytes: 0, id: '' };
+  let largest = { bytes: 0, id: '', revision: '' };
   const directory = mkdtempSync(join(tmpdir(), 'vox-check-'));
   let mock;
   try {
     mock = await startMockApi({ authorization: examples.authorization, acceptance });
     for (const example of examples.examples) {
-      const run = await runExample(example, expected.examples[example.id], mock, join(directory, 'clock'));
-      console.log(`${run.problems.length === 0 ? 'ok    ' : 'FAILED'}  ${example.id}`);
-      for (const problem of run.problems) console.log(`        - ${problem}`);
-      if (run.problems.length > 0) total.failed++;
-      total.problems += run.problems.length;
-      total.calls += run.calls;
-      total.results += run.results;
-      total.revision += run.revision ? 1 : 0;
-      total.definition += run.definition ? 1 : 0;
-      definitionBytes = Math.max(definitionBytes, run.definitionBytes);
-      if (run.largestResultBytes > largest.bytes) largest = { bytes: run.largestResultBytes, id: example.id };
+      // An example agrees only when it agrees on every revision. Each problem names its revision.
+      const problems = [];
+      for (const chosen of REVISIONS) {
+        const run = await runExample(example, expected.examples[example.id], mock, join(directory, 'clock'), chosen);
+        problems.push(...run.problems.map((problem) => `revision ${chosen.revision}: ${problem}`));
+        const counted = perRevision.get(chosen.revision);
+        counted.starts++;
+        counted.revision += run.revision ? 1 : 0;
+        counted.definition += run.definition ? 1 : 0;
+        total.calls += run.calls;
+        total.results += run.results;
+        definitionBytes = Math.max(definitionBytes, run.definitionBytes);
+        if (run.largestResultBytes > largest.bytes) {
+          largest = { bytes: run.largestResultBytes, id: example.id, revision: chosen.revision };
+        }
+      }
+      console.log(`${problems.length === 0 ? 'ok    ' : 'FAILED'}  ${example.id}`);
+      for (const problem of problems) console.log(`        - ${problem}`);
+      if (problems.length > 0) total.failed++;
+      total.problems += problems.length;
     }
   } finally {
     mock?.close();
@@ -451,13 +489,17 @@ async function main() {
   total.problems += card.length;
 
   const count = examples.examples.length;
-  const scheduled = examples.examples.flatMap((example) => example.steps).reduce((sum, step) => sum + timesOf(step), 0);
+  const inOneRevision = examples.examples.flatMap((example) => example.steps).reduce((sum, step) => sum + timesOf(step), 0);
+  const scheduled = inOneRevision * REVISIONS.length;
+  const where = largest.id === '' ? 'no example' : `${largest.id} on ${largest.revision}`;
   console.log('');
   console.log(`Access version ${expected.accessVersion}: ${expected.allow.join(', ')}.`);
-  console.log(`Examples: ${count - total.failed} of ${count} agree. Tool calls: ${total.calls} of ${scheduled}. Results on stdout: ${total.results}.`);
-  console.log(`Fresh starts: ${count}. Revision ${REVISION} on ${total.revision}. The expected tool definition and cache hints on ${total.definition}.`);
+  console.log(`Examples: ${count - total.failed} of ${count} agree on both revisions. Tool calls: ${total.calls} of ${scheduled}. Results on stdout: ${total.results}.`);
+  for (const [revision, counted] of perRevision) {
+    console.log(`Revision ${revision}: ${counted.starts} fresh starts, the revision on ${counted.revision}, the expected tool definition and cache hints on ${counted.definition}.`);
+  }
   console.log(`Tool definition: ${definitionBytes} bytes, limit ${tool.sizeLimits.toolDefinitionBytes}.`);
-  console.log(`Largest tool result: ${largest.bytes} bytes, limit ${tool.sizeLimits.toolResultBytes}, in ${largest.id || 'no example'}.`);
+  console.log(`Largest tool result: ${largest.bytes} bytes, limit ${tool.sizeLimits.toolResultBytes}, in ${where}.`);
   console.log(total.problems === 0 ? 'The check passed.' : `The check failed: ${total.problems} problem(s).`);
   return total.problems === 0;
 }

@@ -212,9 +212,9 @@ The output schema permits exactly two forms, a success with `service` and `owner
 
 The tool list uses `ttlMs: 0` and `cacheScope: "private"`.
 
-The tool definition is limited to 2,048 bytes and each tool result to 512 bytes. Both limits apply to compact UTF-8 JSON, excluding the JSON-RPC envelope. The check measures them on the messages that the server writes. With SDK 2.6.0 on revision 2026-07-28, every result carries the member `resultType` and the server name and version, and they count towards its size. That is why the contract limits the length of the server name. These measurements do not predict the number of tokens a host puts into context.
+The tool definition is limited to 2,048 bytes and each tool result to 512 bytes. Both limits apply to compact UTF-8 JSON, excluding the JSON-RPC envelope. The check measures them on the messages that the server writes. With SDK 2.6.0 on revision 2026-07-28, every result carries the member `resultType` and the server name and version, and they count towards its size. On revision 2025-11-25 the same result comes without them and is smaller. That is why the contract limits the length of the server name. These measurements do not predict the number of tokens a host puts into context.
 
-The server keeps to MCP revision 2026-07-28 over stdio. gRPC is not a standard MCP transport, and it reduces bytes on the wire, not what the model reads. The sources are in the [review](COMPETITORS.md).
+The server speaks MCP revision 2026-07-28 over stdio, and it gives a client of revision 2025-11-25 the same tool, results and refusals. gRPC is not a standard MCP transport, and it reduces bytes on the wire, not what the model reads. The sources are in the [review](COMPETITORS.md).
 
 ### 5.2 Protections and what checks them
 
@@ -257,7 +257,7 @@ Install the locked dependencies with `npm ci --ignore-scripts`. Start the local 
 The check is started with one command from the server project.
 
 1. It starts a local mock API with responses prepared in advance. The mock records every request it receives.
-2. It starts the server and calls it with a real MCP client over protocol revision [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+2. It starts the server and calls it with a real MCP client over protocol revision [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog), and again over revision 2025-11-25. Every example runs on both. A start on another revision than the chosen one does not count.
 3. It compares the complete tool definition with the reviewed expectation and checks the cache hints. It reports the size of the definition and of the largest observed tool result, and fails if either exceeds its limit.
 4. It goes through the independent examples of section 3. For each one it compares the result and the request log of the mock API.
 5. It makes sure that no canary marker appears in any message of the server on stdout and stderr, including the text and structured MCP results and the error messages. The fake token is also a canary. The mock checks the authorization header. The check searches both output streams for the token and all hidden-field markers.
@@ -267,7 +267,7 @@ The check is started with one command from the server project.
 
 **The definition stays the same.** The check compares the name, description, input schema, output schema and annotations across fresh starts and both access versions. The allow list never enters the definition.
 
-**Implemented so far.** All six steps and the two planted violations of the paragraph below. One run of the check covers one access version: the one whose prepared expectations name the same services as the `allow` list of `access.json`. In both versions the definition is compared with the same reviewed expectation, so it is the same in both.
+**Implemented so far.** All six steps and the two planted violations of the paragraph below. One run of the check covers one access version: the one whose prepared expectations name the same services as the `allow` list of `access.json`. In both versions the definition is compared with the same reviewed expectation, so it is the same in both. The same holds for the two protocol revisions: one expectation for the definition, the results and the requests, and only the cache hints are expected for 2026-07-28 alone. This was tried with the MCP client of the pinned SDK.
 
 **Sensitivity of the check.** Two violations are planted in the server, one at a time: an API request on a `NOT_ALLOWED` refusal, and the value of a hidden field with a canary marker in `ownerTeam`. The check must fail on each and name the reason. Before the violations are planted and after they are removed, the ordinary check passes.
 
@@ -331,7 +331,7 @@ There is no separate approval system. If the code of the field selection or of t
 | Postponed until there is a concrete need | Not done in Vox itself |
 |---|---|
 | A shared HTTP server. OAuth and scopes will be considered when it is designed | A dynamic mode and "search plus execute" |
-| A check of both MCP revisions, Inspector CLI, the official conformance tests | Running code written by the agent |
+| Inspector CLI, the official conformance tests | Running code written by the agent |
 | A second API, and the decision whether a model may be trusted with the field selection | An expression language in the contract |
 | Write operations | Our own hosting and policy engine |
 | Automatic generation of invalid inputs for every schema rule, and a check that the model chooses the tool | A classifier of hidden data |

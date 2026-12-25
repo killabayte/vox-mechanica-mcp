@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "tools": [
     {
       "name": "get_service_owner",
@@ -69,8 +69,11 @@
     }
   ],
   "cacheHints": {
-    "ttlMs": 0,
-    "cacheScope": "private"
+    "2026-07-28": {
+      "ttlMs": 0,
+      "cacheScope": "private"
+    },
+    "2025-11-25": {}
   },
   "sizeLimits": {
     "toolDefinitionBytes": 2048,
