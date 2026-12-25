@@ -22,8 +22,10 @@ export const NAME_MAX_LENGTH = 63;
 
 const GROUP_PREFIX = 'group:default/';
 const GROUP_NAME = new RegExp(GROUP_PATTERN);
-const TIMEOUT_MS = 5_000;
-const MAX_RESPONSE_BYTES = 256 * 1024;
+/** The path of the one request, after the base address. The service name follows as one encoded segment. */
+export const ENTITY_PATH = '/entities/by-name/component/default/';
+export const TIMEOUT_MS = 5_000;
+export const MAX_RESPONSE_BYTES = 256 * 1024;
 
 export type Lookup = { ownerTeam: string } | { refusal: 'OWNER_UNAVAILABLE' | 'SOURCE_UNAVAILABLE' };
 
@@ -53,7 +55,7 @@ export function authorizationHeader(token: string): string {
  */
 export async function findOwnerTeam(baseUrl: string, authorization: string, service: string): Promise<Lookup> {
   try {
-    const url = new URL(`${baseUrl}/entities/by-name/component/default/${encodeURIComponent(service)}`);
+    const url = new URL(`${baseUrl}${ENTITY_PATH}${encodeURIComponent(service)}`);
     const answer = await getOnce(url, authorization);
     if (answer.status === 404) return OWNER_UNAVAILABLE;
     if (answer.status !== 200) return SOURCE_UNAVAILABLE;

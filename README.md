@@ -4,7 +4,7 @@
 
 Vox Mechanica MCP is planned as a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The first planned end-to-end check of the skill is one scenario in Claude Code. A run of the same skill in Codex is planned separately.
 
-**Project status.** The repository holds the design of version 0.5 and, for the first scenario, the [acceptance data, a minimal server and the check of the first access version through MCP](examples/backstage-owner/README.md), with a test that the check fails on two planted violations. The access card, the second access version, the template and the skill do not exist yet. The first goal is one working scenario, described below.
+**Project status.** The repository holds the design of version 0.5 and, for the first scenario, the [acceptance data, a minimal server, the access card and the check through MCP](examples/backstage-owner/README.md), with a test that the check fails on two planted violations. The check serves both access versions of the scenario. The template and the skill do not exist yet. The first goal is one working scenario, described below.
 
 ## Why
 
