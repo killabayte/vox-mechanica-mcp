@@ -2,9 +2,9 @@
 
 *Describe it. Forge it. Own it.*
 
-Vox Mechanica MCP is planned as a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The first planned end-to-end check of the skill is one scenario in Claude Code. A run of the same skill in Codex is planned separately.
+Vox Mechanica MCP is a skill that helps a team agree on what an agent is allowed to do and builds a standalone MCP server with checks of those limits. The skill was checked end to end on one scenario in Claude Code. A run of the same skill in Codex is planned separately.
 
-**Project status.** The repository holds the design of version 0.5 and, for the first scenario, the [acceptance data, a minimal server, the access card and the check through MCP](examples/backstage-owner/README.md), with a test that the check fails on two planted violations. The check serves both access versions of the scenario. The template and the skill do not exist yet. The first goal is one working scenario, described below.
+**Project status.** The first version exists and covers one scenario, described below. The repository holds the design of version 0.5, the [skill](skills/vox-mechanica/SKILL.md), its [project template](skills/vox-mechanica/template/README.md) and the [record of the end-to-end demonstration](docs/DEMONSTRATION.md): Claude Code prepared the server of the scenario with the skill and widened its access in a new conversation, and both projects passed the check without repair by hand. What comes after the first version is not decided.
 
 ## Why
 
@@ -36,11 +36,40 @@ These protections need no setting. The design lists [each risk, what the server 
 4. A week later you ask to add `ledger`. The reviewer sees what exactly changed in the rights.
 
 ```diff
-  Tool         get_service_owner
-  Services     checkout — the on-call engineers handle checkout incidents
-+              ledger — the on-call engineers have taken responsibility for ledger
-  Request      GET /entities/by-name/component/default/{service}
+ Purpose      Routing incidents of payment services
+ Services     checkout — The on-call engineers handle checkout incidents
++             ledger — The on-call engineers have taken responsibility for ledger
+ Request      GET /entities/by-name/component/default/{service}
 ```
+
+The contract and the card of this example, written by hand, are in [`examples/backstage-owner/`](examples/backstage-owner/README.md).
+
+## Use it
+
+The skill is one directory, [`skills/vox-mechanica/`](skills/vox-mechanica): the instructions `SKILL.md` and the project template. There is no installer. You need Claude Code, Node.js and npm. It was tried with Claude Code 2.1.358, Node.js 22.6.0 and npm 10.8.2 on macOS.
+
+1. **Get the repository.**
+
+   ```sh
+   git clone https://github.com/killabayte/vox-mechanica-mcp.git
+   ```
+
+2. **Copy the skill into the folder where you start Claude Code.** The command stops when a skill of this name is already there. It overwrites nothing.
+
+   ```sh
+   mkdir -p .claude/skills
+   test ! -e .claude/skills/vox-mechanica && cp -R vox-mechanica-mcp/skills/vox-mechanica .claude/skills/vox-mechanica
+   ```
+
+   The demonstration ran this way. The personal directory `~/.claude/skills/` serves every folder, and it was not tried. To update the skill, remove your copy yourself and copy again.
+
+3. **Ask.** Start Claude Code in that folder, say what the agent must find out and where the documentation of your Backstage is:
+
+   > "Use the vox-mechanica skill. The payments on-call engineers need to find out which team is responsible for checkout. The documentation of our Backstage is in `docs/`. Personal data must not be shown."
+
+4. **Decide.** The skill asks only what the request and the documents do not answer, one question at a time. It then creates the project, runs its check and shows you the card. It never asks for the token, and it commits nothing.
+
+The finished project builds, starts and checks itself without the skill and without a model. Its own README says how.
 
 ## Limits
 
@@ -49,12 +78,16 @@ These protections need no setting. The design lists [each risk, what the server 
 - The check shows the behaviour on the agreed examples. It is not a complete proof of security.
 - The server runs with the rights of the user who starts it. Vox does not isolate malicious code, verify what the token is allowed to do or protect against a malicious host.
 - The first version supports one operation of one API. Portability to other APIs is still to be checked.
+- The check brings prepared examples for two lists of services, `checkout` alone and `checkout` with `ledger`, and for the base path `/api/catalog`. For another list or path the skill explains the limitation and stops.
 
 ## Documents
 
 | Document | What to look for in it |
 |---|---|
 | [Design](docs/DESIGN.md) | The scenario, how it works, the contract, context size, protections, the checks and when the first version is done |
+| [Skill](skills/vox-mechanica/SKILL.md) | The instructions that Claude Code follows: the interview, a new server, a change of access |
+| [Project template](skills/vox-mechanica/template/README.md) | The server, its start, the check and the access card, as every made project has them |
+| [Demonstration](docs/DEMONSTRATION.md) | What the two conversations of the first scenario did, what was checked independently and what the record does not show |
 | [Competitors](docs/COMPETITORS.md) | What is on the market, which features we take, and what we found about gRPC, context size and security |
 | [ADR-002](docs/ADR-002.md) | Why design 0.3 was cut down, which options were considered, and the decisions of 0.5 |
 

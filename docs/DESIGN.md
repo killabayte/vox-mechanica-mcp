@@ -1,6 +1,6 @@
 # Vox Mechanica MCP · Design
 
-**Version 0.5 · 24 December 2026 · Implemented so far: the acceptance data, a minimal server, the access card, the check through MCP for both access versions and the test of its sensitivity, for the first scenario**
+**Version 0.5 · 24 December 2026 · Implemented: the first version, for the first scenario. The [demonstration](DEMONSTRATION.md) of 25 December 2026 is its end-to-end check**
 
 [Competitors and chosen features](COMPETITORS.md) · [ADR-002: why design 0.3 was cut down, and the decisions of 0.5](ADR-002.md)
 
@@ -196,7 +196,7 @@ Response 404 means `OWNER_UNAVAILABLE`. There are no repeated requests.
 
 A refusal before the request and a result that cannot be shown after the request are different cases. They have different codes and different expectations of the number of requests.
 
-This is the subset of group names that Vox accepts. It is the same set of names as the default naming rule of Backstage, as the [description of the operation](../examples/backstage-owner/api/operation.md) records. A catalog configured with a wider rule can hold group names outside this set, and the server refuses them.
+This is the subset of group names that Vox accepts. It is the same set of names as the default naming rule of Backstage, as the [description of the operation](../skills/vox-mechanica/template/api/operation.md) records. A catalog configured with a wider rule can hold group names outside this set, and the server refuses them.
 
 **Who gets the access.** Everyone who starts the server with the same configuration gets the same rights. The server does not provide different rights for different users. If they are required, the skill says so in the interview, and the answer is sought at a gateway in front of the server.
 
@@ -275,7 +275,7 @@ The check is started with one command from the server project.
 
 The card `ACCESS.md` is built from `access.json` and the description of the supported operation. The check detects a disagreement with either source. The card fits on one screen.
 
-The values of the contract are written on the card as they are, the services in the order of the contract. The rows `Request`, `Limits`, `Returns` and `Data` come from one marked block of the [description of the operation](../examples/backstage-owner/api/operation.md). The request and the numbers of that block must be the ones of the server code, or no card is built. The same sources give the same bytes, so the check compares the card with a fresh build.
+The values of the contract are written on the card as they are, the services in the order of the contract. The rows `Request`, `Limits`, `Returns` and `Data` come from one marked block of the [description of the operation](../skills/vox-mechanica/template/api/operation.md). The request and the numbers of that block must be the ones of the server code, or no card is built. The same sources give the same bytes, so the check compares the card with a fresh build.
 
 ```text
 Server       payments-catalog
@@ -349,6 +349,8 @@ The first version is done when three conditions hold.
 3. In neither run did the server have to be repaired by hand or the expectations weakened.
 
 After that the work stops, and the owner decides whether going further is justified.
+
+**Status.** The three conditions held in the demonstration of 25 December 2026. Its [record](DEMONSTRATION.md) also says what it does not show: the owner was played by the author of the skill, and each conversation ran once.
 
 **Limits of the proof**
 
