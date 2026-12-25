@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vox Mechanica MCP — Decide what your agent can see</title>
+  <meta name="description" content="A skill for Claude Code and Codex that builds a read-only Backstage owner lookup. Review the access card and check the agreed limits on 17 examples.">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="alternate" hreflang="en" href="index.html">
+  <link rel="alternate" hreflang="uk" href="uk/index.html">
+  <link rel="alternate" hreflang="ru" href="cis/index.html">
+  <link rel="alternate" hreflang="x-default" href="index.html">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <div class="wrap head">
+    <a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a>
+    <nav class="tabs" aria-label="Main">
+      <a href="index.html" aria-current="page">Overview</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="guide.html">Guide</a>
+    </nav>
+    <details class="language">
+      <summary><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/></svg> English <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <nav aria-label="Language">
+        <a lang="en" href="index.html" aria-current="page">English</a>
+        <a lang="uk" href="uk/index.html">Українська</a>
+        <a lang="ru" href="cis/index.html">СНГ</a>
+      </nav>
+    </details>
+    <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div>
+</header>
+<main id="main">
+<div class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">A skill for Claude Code and Codex</p>
+      <h1>Decide what your <em>agent can see.</em></h1>
+      <p>Tell Vox Mechanica what your agent needs to find out. The skill asks what the agent may see and saves your answers in <code>access.json</code>.</p>
+      <p>It builds a small MCP server that gives the agent one tool to look up service owners in Backstage. Review the one-screen access card and check the limits against 17 agreed examples.</p>
+      <div class="actions">
+        <a class="button" href="guide.html#new-server">Start the guide <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+        <a class="text-link" href="how-it-works.html">How it works <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+      </div>
+    </div>
+    <svg class="sculpture" viewBox="0 0 626 478" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.15" fill="#8396ed"/>
+        </pattern>
+        <pattern id="stripes" width="5" height="5" patternUnits="userSpaceOnUse">
+          <path d="M0 0v5" stroke="#132591" stroke-width="2"/>
+        </pattern>
+        <g id="sheet" stroke="#132591" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M-91 98v-211q0-16 16-16H64q7 0 10 3l11 11L-75 125l-12-13q-4-4-4-14Z" fill="#f3f5ff"/>
+          <path d="M-91-111q0-7 2-9l11 12v223l-9-3q-4-4-4-14Z" fill="url(#stripes)" stroke="none"/>
+          <rect x="-80" y="-118" width="170" height="248" rx="16" fill="currentColor"/>
+          <rect x="-48" y="-19" width="100" height="40" rx="7" fill="#14218d"/>
+          <path d="M-48 12h83q6 0 6-6v-25" stroke="#eef2ff"/>
+          <path d="M-59 35H61M-59-33H61" stroke-width="1.4" stroke-dasharray="3 5"/>
+        </g>
+        <g id="strip" stroke="#182367" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M-34 25v-10l68-34 128 64v10L94 89Z" fill="#c6d435"/>
+          <path d="M-34 15l68-34 128 64-68 34Z" fill="#efff57"/>
+        </g>
+      </defs>
+    
+      <path fill="url(#dots)" d="m62 327 210-105 293 147-209 105z"/>
+      <path d="m98 307 165-82m-47 142 165-82m-47 142 165-82" stroke="#b3c0fb" stroke-width="12"/>
+      <g stroke="#536af2" stroke-width="2" stroke-linecap="round">
+        <path d="m34 156 106 53m-77-43 25 12M4 175l73 36m-60-8 95 47" />
+        <path d="m41 61 88 44M289 53l64 32m-31-27 90 45m81 58 112 56m-66-52 36 18" stroke-dasharray="3 7"/>
+        <path d="m72 92 31 16m426 101 60 30m-50 13 40 20m-10 118 36 18"/>
+      </g>
+      <g transform="translate(193 172) skewY(-26.565)">
+        <use href="#sheet" color="#ccd6ff"/>
+        <g stroke="#3851e9" stroke-width="3">
+          <path d="M-57-90H4m-61 13H49m-106 13H25M-56 67h68m-68 13h99m-99 13h81"/>
+        </g>
+      </g>
+      <g transform="translate(193 172)">
+        <use href="#strip"/>
+      </g>
+      <g transform="translate(311 231) skewY(-26.565)">
+        <use href="#sheet" color="#8497ff"/>
+        <path d="M-56-90H24m-80 14h111m-111 14h54M-55 65h61m-61 14h99m-99 14h83" stroke="#263fe4" stroke-width="3"/>
+      </g>
+      <g transform="translate(311 231)">
+        <use href="#strip"/>
+      </g>
+      <g transform="translate(429 290) skewY(-26.565)">
+        <use href="#sheet" color="#263fe4"/>
+        <path d="m-14-73 14 14 30-32" stroke="#efff57" stroke-width="10" stroke-linejoin="round"/>
+        <path d="M-57 69h36m-36 13h93m-93 13H4" stroke="#abbaff" stroke-width="3"/>
+        <path d="M-57 108h39" stroke="#abbaff" stroke-width="3"/>
+      </g>
+      <g stroke="#182367" stroke-width="2.3" stroke-linejoin="round">
+        <path d="M395 305l68-34 74 37 26-13 58 89v10l-178-29v-10l16-8-64-32Z" fill="#d4e446"/>
+        <path d="M395 305l68-34 74 37 26-13 58 89-178-29 26-13Z" fill="#efff57"/>
+        <path d="M395 305l74 37-10 5" />
+      </g>
+    </svg>
+  </div>
+</div>
+
+<section class="sample">
+  <div class="wrap split">
+    <div>
+      <h2>Who owns this service?</h2>
+      <p>This version supports one read-only Backstage lookup. You can allow <code>checkout</code> alone or <code>checkout</code> with <code>ledger</code>.</p>
+    </div>
+    <div class="traces">
+      <div class="trace">
+        <code>checkout</code>
+        <span class="wire">1 catalog request</span>
+        <span class="signal"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> <code>payments-platform</code></span>
+      </div>
+      <div class="trace stop">
+        <code>billing</code>
+        <span class="wire">No request</span>
+        <span class="signal"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19" stroke-width="2.5"/></svg> <code>NOT_ALLOWED</code></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap split" id="project">
+  <div>
+    <p class="eyebrow">The project</p>
+    <h2>What your team gets</h2>
+    <p class="intro">The skill is a folder containing instructions and a project template. A model helps prepare or change the project. The server runs without a model or the skill.</p>
+  </div>
+  <ol class="inventory">
+    <li>
+      <div>
+        <h3><a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/access.json">access.json</a></h3>
+        <p>The contract records the catalog address, the services the agent may ask about and the fields it can get back.</p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3><a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/ACCESS.md">ACCESS.md</a></h3>
+        <p>A command builds this access card from the contract and the <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/api/operation.md">operation description</a>. Review a change of access by reading the lines that changed.</p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3>The server and its check</h3>
+        <p>Ordinary TypeScript from a <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md">project template</a>. The check shows which calls made no catalog request and whether only the agreed data came back in each example.</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section class="section tint" id="example">
+  <div class="wrap">
+    <p class="eyebrow">The Backstage example</p>
+    <h2>Start with <code>checkout</code></h2>
+    <blockquote class="request">“The payments on-call engineers need to find out which team is responsible for checkout. Here is the documentation of our Backstage. Personal data must not be shown.”</blockquote>
+    <div class="story">
+      <div class="prose">
+        <h3>What if the owner is a person?</h3>
+        <p>The skill reads the API documentation and raises that question. You allow only <code>checkout</code>. If the owner is a person, the server says the team is unavailable.</p>
+        <p>You agree to return the service name and the owning group’s identifier. The server checks the form of that identifier. <strong>It can still contain personal data.</strong></p>
+      </div>
+      <div class="prose">
+        <h3>What does the agent get?</h3>
+        <p>The skill writes the contract, builds one read-only tool, <code>get_service_owner</code>, and runs the check. The tool uses just one Backstage operation, <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/api/operation.md"><code>GetEntityByName</code></a>.</p>
+        <p>In the check, <code>checkout</code> returns two fields. A call for <code>billing</code> gets a refusal.</p>
+        <div class="results" translate="no">
+          <code>{"service":"checkout",<wbr><span class="keep">"ownerTeam":"payments-platform"}</span></code>
+          <code>{"code":"NOT_ALLOWED"}</code>
+        </div>
+      </div>
+    </div>
+    <div class="show-card">
+      <div class="prose">
+        <h3>A week later, add <code>ledger</code></h3>
+        <p>You ask to let the agent look up the owner of a second service. The skill shows you the proposed change and waits for your yes.</p>
+        <p>The reviewer sees one new line. The server code stays the same.</p>
+        <a class="text-link" href="how-it-works.html#change">See the change <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+      </div>
+      <div class="paper">
+        <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/ACCESS.md">ACCESS.md</a><span>+1 line</span></div>
+        <pre class="access diff" translate="no"><span class="row"><b> Purpose      </b>Routing incidents of payment services</span>
+<span class="row"><b> Services     </b>checkout — The on-call engineers handle checkout incidents</span>
+<span class="row added"><b>+             </b>ledger — The on-call engineers have taken responsibility for ledger</span>
+<span class="row"><b> Request      </b><span class="path">GET /entities/<wbr><span class="segment">by-name/</span><wbr>component/<wbr>default/<wbr>{service}</span></span></pre>
+      </div>
+      <div class="prose">
+        <h3>The full access card</h3>
+        <p>This is the <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/examples/backstage-owner">reference example</a> with both services. The address is an example, too. Review the destination before you supply a token.</p>
+      </div>
+      <div class="paper">
+        <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/ACCESS.md">ACCESS.md</a><span>Access version 2</span></div>
+        <pre class="access" translate="no"><span class="row"><b>Server       </b>payments-catalog</span>
+<span class="row"><b>Access       </b>Everyone who starts this configuration</span>
+<span class="row"><b>Source       </b><span class="path">https://catalog.<wbr>example.<wbr>org/<wbr>api/catalog</span></span>
+<span class="row"><b>Credential   </b>BACKSTAGE_TOKEN</span>
+
+<span class="row"><b>Tool         </b>get_service_owner</span>
+<span class="row"><b>Description  </b>Find the team that owns a service by its exact name. If the team is</span>
+<span class="row continued"><b>             </b>unavailable, say so and do not guess.</span>
+<span class="row"><b>Purpose      </b>Routing incidents of payment services</span>
+<span class="row"><b>Services     </b>checkout — The on-call engineers handle checkout incidents</span>
+<span class="row continued"><b>             </b>ledger — The on-call engineers have taken responsibility for ledger</span>
+<span class="row"><b>Request      </b><span class="path">GET /entities/<wbr><span class="segment">by-name/</span><wbr>component/<wbr>default/<wbr>{service}</span></span>
+<span class="row"><b>Limits       </b>60 calls in 60 s per process · 5 s · 256 KiB · no redirects</span>
+<span class="row"><b>Returns      </b>service, ownerTeam · one matching group in default</span>
+<span class="row"><b>Data         </b>Group identifier only · may contain personal data</span>
+<span class="row"><b>No request   </b>Invalid input · NOT_ALLOWED · RATE_LIMITED</span>
+<span class="row"><b>After GET    </b>OWNER_UNAVAILABLE · SOURCE_UNAVAILABLE</span>
+<span class="row"><b>Size limits  </b>Tool definition 2,048 bytes · result 512 bytes</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap split" id="evidence">
+  <div>
+    <p class="eyebrow">Evidence</p>
+    <h2>What was tried</h2>
+    <p class="intro">One attempt with each coding agent. One local Backstage installation.</p>
+  </div>
+  <div class="records">
+    <div class="prose">
+      <h3>Claude Code and Codex</h3>
+      <p>Each used the same skill to build the server from the request and documentation, then added <code>ledger</code> in a new conversation. For each agent, both projects passed the check. Nothing was repaired by hand.</p>
+      <p>The skill’s author played the owner. One attempt each tells us nothing about how often the result repeats.</p>
+      <p>Only Claude Code 2.1.358 and Codex CLI 0.167.0 were tried, with Node.js 22.6.0 and npm 10.8.2 on macOS.</p>
+      <a class="text-link" href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DEMONSTRATION.md">Demonstration record <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+    <div class="prose">
+      <h3>Backstage 1.58.0</h3>
+      <p>A local installation confirmed the route, authorization, entity structure and owner rule on both tested versions of the MCP protocol. It used synthetic entities only. No production catalog or real people’s data took part.</p>
+      <a class="text-link" href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/BACKSTAGE.md">Backstage record <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<section class="section limits" id="limits">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Scope</p>
+      <h2>The limits</h2>
+      <p class="intro">For each limit, see <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DESIGN.md#52-protections-and-what-checks-them">where it is written, enforced and checked</a>.</p>
+    </div>
+    <dl class="rules">
+      <dt>One operation of one API</dt>
+      <dd>One read-only Backstage lookup, in TypeScript. The server uses standard input and output (stdio). Portability to other APIs is untested.</dd>
+      <dt>Two lists and one path</dt>
+      <dd>The check has examples for <code>checkout</code> alone or <code>checkout</code> with <code>ledger</code>, at <code>/api/catalog</code>. For a different list or base path the skill explains the limit and stops.</dd>
+      <dt>A name, with no second lookup</dt>
+      <dd><code>ownerTeam</code> names the target of an ownership relation. It does not establish that the group exists. The catalog writes references in lower case. The server refuses a component whose name contains an upper-case letter.</dd>
+      <dt>One configuration, one set of rights</dt>
+      <dd>Everyone who starts this configuration gets the same access. Different rights for different users need a gateway in front of the server.</dd>
+      <dt>The starting user’s permissions</dt>
+      <dd>The server runs with the rights of the user who starts it. Vox cannot isolate malicious code, verify token permissions or protect against a malicious host.</dd>
+      <dt>Examples have limits</dt>
+      <dd>The check shows behaviour on the agreed examples. It is not a complete proof of security. It uses a simulated catalog and a fake token. No example covers the 5-second or 256 KiB limit.</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="section wrap next">
+  <div>
+    <h2>Try it in your own folder</h2>
+    <p>You need Claude Code or Codex, Git, Node.js and npm.</p>
+  </div>
+  <div class="actions">
+    <a class="button" href="guide.html#new-server">Build a server <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+    <a class="text-link" href="guide.html#change-access">Change access <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap foot">
+    <div><a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
+    <nav aria-label="Project">
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.1.2</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DESIGN.md">Design 0.5</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
+      <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
