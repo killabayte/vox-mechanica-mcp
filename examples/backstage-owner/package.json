@@ -10,7 +10,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "check": "tsc -p tsconfig.json && node tests/check.mjs"
+    "check": "tsc -p tsconfig.json && node tests/check.mjs",
+    "check:sensitivity": "tsc -p tsconfig.json && node tests/sensitivity.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",
