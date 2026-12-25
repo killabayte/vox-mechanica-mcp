@@ -118,7 +118,7 @@ The check prints one line for each example and one for the card, then the access
 
 Only the MCP client of the pinned SDK was tried, over stdio. The official conformance tests of MCP were not run.
 
-**What the check does not cover:** the limits of 5 seconds and 256 KiB, which have no example in the acceptance data, the text of `api/operation.md` outside its block of card rows, and a real catalog.
+**What the check does not cover:** the limits of 5 seconds and 256 KiB, which have no example in the acceptance data, the text of `api/operation.md` outside its block of card rows, and a real catalog. The server of the template was run once against a real Backstage, version 1.58.0, with synthetic entities. The [record](https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/BACKSTAGE.md) says what that showed, and [`api/operation.md`](api/operation.md) names what a result does not say.
 
 ### Sensitivity of the check
 

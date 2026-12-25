@@ -1,0 +1,45 @@
+# Local settings of a new Backstage app for the check against a local
+# Backstage, see docs/BACKSTAGE.md. The file holds no secret: the tokens come
+# from the environment, and the certificate and its key are read from files.
+backend:
+  # HTTPS, because the server accepts no http: address.
+  baseUrl: https://localhost:7007
+  listen:
+    port: 7007
+  https:
+    certificate:
+      cert:
+        $file: /instance/certs/localhost.pem
+      key:
+        $file: /instance/certs/localhost.key
+  auth:
+    externalAccess:
+      # The token of the server: the catalog only, and reading only.
+      - type: static
+        options:
+          token: ${VOX_CATALOG_TOKEN}
+          subject: vox-catalog-reader
+        accessRestrictions:
+          - plugin: catalog
+            permission: catalog.entity.read
+      # A token for another plugin, to see what the catalog answers to it.
+      - type: static
+        options:
+          token: ${VOX_OTHER_TOKEN}
+          subject: vox-other-plugin
+        accessRestrictions:
+          - plugin: search
+catalog:
+  locations:
+    # The synthetic entities of this check.
+    - type: file
+      target: /instance/catalog/entities.yaml
+      rules:
+        - allow: [Component, System, Group, User, Resource]
+    # The example data that a new app is created with: the component example-website and the group guests.
+    - type: file
+      target: ../../examples/entities.yaml
+    - type: file
+      target: ../../examples/org.yaml
+      rules:
+        - allow: [User, Group]

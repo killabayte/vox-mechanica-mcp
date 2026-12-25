@@ -1,0 +1,188 @@
+# Synthetic entities for the check against a local Backstage, see docs/BACKSTAGE.md.
+# No real team, service or person. The file is given to the catalog as one location.
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: payments
+spec:
+  owner: payments-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: payments-platform
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: ledger-core
+spec:
+  type: team
+  children: []
+---
+# A group whose name has upper-case letters.
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: Payments-Core
+spec:
+  type: team
+  children: []
+---
+# A group outside the namespace default.
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  namespace: finance
+  name: treasury
+spec:
+  type: team
+  children: []
+---
+# A fictitious user, so that a component can be owned by a user.
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: example-person
+spec:
+  memberOf: []
+---
+# The owner is written in the short form. The entity has the optional fields of the synthetic responses.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: checkout
+  title: Checkout
+  description: Synthetic service of the check
+  annotations:
+    example.org/on-call-contact: synthetic-annotation
+  labels:
+    example.org/cost-center: synthetic-label
+  tags:
+    - synthetic-tag
+  links:
+    - url: https://runbooks.example.org/checkout
+      title: Runbook
+spec:
+  type: service
+  lifecycle: production
+  owner: payments-platform
+  system: payments
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ledger
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/ledger-core
+  system: payments
+---
+# Exists in the catalog and is not in the allow list of the contract.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: billing
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/payments-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: owner-is-person
+spec:
+  type: service
+  lifecycle: production
+  owner: user:default/example-person
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: owner-other-namespace
+spec:
+  type: service
+  lifecycle: production
+  owner: group:finance/treasury
+---
+# The owner is written with upper-case letters.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: owner-mixed-case
+spec:
+  type: service
+  lifecycle: production
+  owner: Group:default/Payments-Core
+---
+# The owner is a group that this catalog does not hold.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: owner-missing-group
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/no-such-group
+---
+# A component whose name has upper-case letters.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: Mixed-Case-Service
+spec:
+  type: service
+  lifecycle: production
+  owner: payments-platform
+---
+# A component that exists only outside the namespace default.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  namespace: staging
+  name: only-in-staging
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/payments-platform
+---
+# Not a component.
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: orders-db
+spec:
+  type: database
+  owner: payments-platform
+---
+# The description makes the answer of the catalog large enough to come compressed.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: large-description
+  description: >-
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+    Synthetic text that makes the answer of the catalog larger than one kilobyte.
+spec:
+  type: service
+  lifecycle: production
+  owner: payments-platform
