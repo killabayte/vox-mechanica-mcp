@@ -18,6 +18,10 @@
         {
           "service": "checkout",
           "reason": "The on-call engineers handle checkout incidents"
+        },
+        {
+          "service": "ledger",
+          "reason": "The on-call engineers have taken responsibility for ledger"
         }
       ],
       "output": [

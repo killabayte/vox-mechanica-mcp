@@ -13,6 +13,7 @@ Description  Find the team that owns a service by its exact name. If the team is
              unavailable, say so and do not guess.
 Purpose      Routing incidents of payment services
 Services     checkout — The on-call engineers handle checkout incidents
+             ledger — The on-call engineers have taken responsibility for ledger
 Request      GET /entities/by-name/component/default/{service}
 Limits       60 calls in 60 s per process · 5 s · 256 KiB · no redirects
 Returns      service, ownerTeam · one matching group in default
