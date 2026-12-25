@@ -11,7 +11,7 @@ These files say what the server must do, written down before there is a server. 
 | [`examples.json`](examples.json) | The examples: what the mock API answers and which calls are made |
 | [`expected.v1.json`](expected.v1.json) | The expected results and API requests for access version 1, `checkout` |
 | [`expected.v2.json`](expected.v2.json) | The same for access version 2, `checkout` and `ledger` |
-| [`tool.json`](tool.json) | The expected tool definition, the cache hints and the size limits |
+| [`tool.json`](tool.json) | The expected tool definition, the cache hints of each protocol revision and the size limits |
 | [`canaries.json`](canaries.json) | The markers hidden in the mock responses, and the fake token |
 | [`responses/`](responses) | The synthetic responses of the mock API |
 
@@ -50,10 +50,11 @@ No message of the server on stdout or stderr may contain `vox-canary-` or a phra
 
 ## The tool definition
 
-`tool.json` holds the complete definition the client must receive from `tools/list`: exactly one tool, with this `name`, `description`, `inputSchema`, `outputSchema` and `annotations`. The definition must be the same after every fresh start and in both access versions.
+`tool.json` holds the complete definition the client must receive from `tools/list`: exactly one tool, with this `name`, `description`, `inputSchema`, `outputSchema` and `annotations`. The definition must be the same after every fresh start, in both access versions and on both protocol revisions, 2026-07-28 and 2025-11-25.
 
 - The `tools` array returned by `tools/list` must equal the `tools` array in `tool.json` as a JSON value, including every member. The comparison is repeated after fresh starts and for both access versions.
-- The `cacheHints` returned by `tools/list` must equal the `cacheHints` in `tool.json` as a JSON value.
+- `cacheHints` has one entry for each protocol revision. The hints `ttlMs` and `cacheScope` that `tools/list` returns on a revision must equal the entry of that revision as a JSON value. The entry of 2025-11-25 is empty: on that revision neither hint may be present.
+- The check requires both revisions by itself. An entry that is missing, or one for a revision that the check does not run, fails the check before a server starts. Since this change `format` is 2.
 - If the SDK cannot serve the reviewed definition as written, the discrepancy is submitted to the owner for a decision in issue #3. The check does not silently remove or ignore members.
 - `sizeLimits` are bytes of compact UTF-8 JSON without the JSON-RPC envelope: of the tool definition, and of every tool result, the rejections included.
 

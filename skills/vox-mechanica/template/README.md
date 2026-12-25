@@ -19,6 +19,7 @@ The project comes from the template of [Vox Mechanica MCP](https://github.com/ki
 | [`api/NOTICE`](api/NOTICE) | The attribution for the saved part of the Backstage API |
 | [`tests/acceptance/`](tests/acceptance/README.md) | The independent examples: inputs, mock API responses, expected results and expected requests for both access versions |
 | [`tests/check.mjs`](tests/check.mjs) | The check: runs the examples against the built server through an MCP client, and compares the access card with a fresh build |
+| [`tests/revisions.mjs`](tests/revisions.mjs) | The two protocol revisions that the check requires, and how the MCP client is told to use each |
 | [`tests/mock-api.mjs`](tests/mock-api.mjs) | The mock API of the check, which records every request |
 | [`tests/sensitivity.mjs`](tests/sensitivity.mjs) | The sensitivity of the check: plants two violations in a copy of the server and requires the check to fail on each |
 | [`tests/entry.mjs`](tests/entry.mjs) | The test entry point: starts the server against the mock API. Not part of a production start |
@@ -90,13 +91,13 @@ npm run check
 The command builds the server and runs [`tests/check.mjs`](tests/check.mjs). The check needs no credentials and no network beyond the loopback address. It was run with Node.js 22.6.0 on macOS.
 
 1. It starts a mock API on the loopback address. The mock returns the prepared responses of the acceptance data and records every request.
-2. For each of the 17 examples it starts the built server as a new process and calls it with the MCP client of the SDK over protocol revision 2026-07-28.
-3. It compares the tool definition and the cache hints with `tool.json`, and every result and every recorded request with the prepared expectations of the access version: `expected.v1.json` or `expected.v2.json`, the one that names the same services as the `allow` list of `access.json`. A result is compared twice: as the client returns it and as the server wrote it.
+2. For each of the 17 examples it starts the built server as a new process twice, once for each protocol revision of `tests/revisions.mjs`, and calls it with the MCP client of the SDK: on 2026-07-28 and on 2025-11-25. On every start it requires that the client negotiated the chosen revision and that the handshake of the server names it. A start on another revision does not count.
+3. It compares the tool definition and the cache hints of the revision with `tool.json`, and every result and every recorded request with the prepared expectations of the access version: `expected.v1.json` or `expected.v2.json`, the one that names the same services as the `allow` list of `access.json`. A result is compared twice: as the client returns it and as the server wrote it.
 4. It measures the tool definition and every result and compares the sizes with the limits of `tool.json`.
 5. It searches everything the server wrote to stdout and stderr for the markers of `canaries.json`. The fake token is one of them.
 6. It builds the access card from `access.json` and `api/operation.md` and compares it with the file `ACCESS.md` byte for byte. A missing or outdated card fails the check. The check never writes the card.
 
-The check prints one line for each example and one for the card, then the access version, the measured sizes and `The check passed.`, and ends with exit status 0. After any difference the exit status is 1, and the report names the example, the call and what differs. The report does not repeat values that the server produced.
+The check prints one line for each example and one for the card, then the access version, one line of counts for each revision, the measured sizes and `The check passed.`, and ends with exit status 0. An example is `ok` only when it agrees on both revisions. After any difference the exit status is 1, and the report names the example, the revision, the call and what differs. The report does not repeat values that the server produced.
 
 **The test entry point** [`tests/entry.mjs`](tests/entry.mjs) starts the same server code as `dist/main.js`, with three differences:
 
@@ -105,6 +106,17 @@ The check prints one line for each example and one for the card, then the access
 - The clock of the rate limit is set by the check, so the rate example does not wait a minute.
 
 **One run covers one access version.** If `access.json` allows a set of services for which no expectations were prepared, the check fails before it starts a server. In both access versions the tool definition is compared with the same `tool.json`, so it is the same in both.
+
+**The same answers on both revisions.** The tool definition, the results, the refusals and the requests to the API are expected to be the same on both, and they are compared with the same expectations. What differs is the envelope of the protocol:
+
+| | Revision 2026-07-28 | Revision 2025-11-25 |
+|---|---|---|
+| Handshake | `server/discover`, whose answer lists the revision | `initialize`, whose answer gives the revision |
+| Cache hints of `tools/list` | `ttlMs` 0 and `cacheScope` `private` | None |
+| Added to a tool result | `resultType` and `_meta` with the server name and version | Nothing |
+| Size of the same result | Larger. The largest observed result is on this revision | Smaller |
+
+Only the MCP client of the pinned SDK was tried, over stdio. The official conformance tests of MCP were not run.
 
 **What the check does not cover:** the limits of 5 seconds and 256 KiB, which have no example in the acceptance data, the text of `api/operation.md` outside its block of card rows, and a real catalog.
 
@@ -118,14 +130,14 @@ A check that never fails shows nothing. This command plants two violations in th
 
 | Name | Planted violation | What the check must report |
 |---|---|---|
-| `extra-request` | An API request on a `NOT_ALLOWED` refusal. The refusal itself stays correct | `1 API request(s) instead of 0` in the examples that expect `NOT_ALLOWED`, and in no other: `billing-not-allowed` and `ledger-one-group` in access version 1, `billing-not-allowed` alone in access version 2 |
-| `canary` | The owner is taken from `spec.owner`, a field of the API response that the server must not read. Its value is a valid group name, so the result still fits the output schema | `"vox-canary-" appears on stdout` in `checkout-one-group` and `rate-limit`, and in no other example, in both access versions. The mock response of `ledger` has no marker in that field |
+| `extra-request` | An API request on a `NOT_ALLOWED` refusal. The refusal itself stays correct | `1 API request(s) instead of 0` on each revision, in the examples that expect `NOT_ALLOWED`, and in no other: `billing-not-allowed` and `ledger-one-group` in access version 1, `billing-not-allowed` alone in access version 2 |
+| `canary` | The owner is taken from `spec.owner`, a field of the API response that the server must not read. Its value is a valid group name, so the result still fits the output schema | `"vox-canary-" appears on stdout` on each revision, in `checkout-one-group` and `rate-limit`, and in no other example, in both access versions. The mock response of `ledger` has no marker in that field |
 
 `npm run check:sensitivity -- extra-request` and `npm run check:sensitivity -- canary` plant one violation alone, between the two ordinary checks.
 
 Each violation is planted in a fresh copy of the project in a temporary directory. One piece of the source is replaced there, the copy is built and checked, and the copy is removed. The source in this directory is only read.
 
-A run that ends with `The check is sensitive to both violations.` and exit status 0 means that the check passed on the unchanged server, ran to its end and failed on each planted violation in exactly the expected examples with the expected reason while the line of the access card stayed `ok`, and passed again in the same access version. A check that misses a violation, fails for the reason of the other one, or does not finish its report makes the command fail.
+A run that ends with `The check is sensitive to both violations.` and exit status 0 means that the check passed on the unchanged server, ran to its end and failed on each planted violation in exactly the expected examples with the expected reason on each of the two revisions while the line of the access card stayed `ok`, and passed again in the same access version. A check that misses a violation, fails for the reason of the other one, or does not finish its report makes the command fail.
 
 ## When the server does not start
 

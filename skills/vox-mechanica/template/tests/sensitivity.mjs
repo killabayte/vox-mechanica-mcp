@@ -25,6 +25,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REVISIONS } from './revisions.mjs';
 
 const project = fileURLToPath(new URL('..', import.meta.url));
 const COPIED = ['src', 'tests', 'api', 'access.json', 'ACCESS.md', 'package.json', 'tsconfig.json'];
@@ -37,9 +38,9 @@ const exampleIds = JSON.parse(
 /**
  * The planted violations. `written` is the text of the source and `planted`
  * what replaces it. The check must fail in exactly the `examples` of the
- * access version and print `reason` under each of them. `kind` recognizes
- * every reason of this sort: the check of the other violation must print none
- * of them.
+ * access version and print `reason` under each of them, once for every
+ * protocol revision. `kind` recognizes every reason of this sort: the check
+ * of the other violation must print none of them.
  */
 const VIOLATIONS = [
   {
@@ -169,9 +170,13 @@ function plantedCheck(violation, examples, version) {
     if (failed !== [...examples].sort().join(', ')) {
       wrong.push(`the check failed in ${failed || 'no example'}, not in exactly ${examples.join(', ')}`);
     }
+    // A violation that shows on one revision only is not enough: the reason must stand under each of them.
     for (const example of examples) {
-      if (check.failures.has(example) && !check.failures.get(example).includes(violation.reason)) {
-        wrong.push(`${example} does not give the reason: ${violation.reason}`);
+      for (const { revision } of REVISIONS) {
+        const reason = `revision ${revision}: ${violation.reason}`;
+        if (check.failures.has(example) && !check.failures.get(example).includes(reason)) {
+          wrong.push(`${example} does not give the reason: ${reason}`);
+        }
       }
     }
     const allReasons = [...check.failures.values()].flat();
@@ -180,7 +185,7 @@ function plantedCheck(violation, examples, version) {
         wrong.push(`the report also gives a reason of the other violation, ${other.name}`);
       }
     }
-    return { wrong, notes: [violation.reason] };
+    return { wrong, notes: [`${violation.reason}, on ${REVISIONS.map(({ revision }) => revision).join(' and on ')}`] };
   } finally {
     // A copy that cannot be removed ends the script with a failure.
     rmSync(copy, { recursive: true, force: true });
