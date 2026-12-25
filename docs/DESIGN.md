@@ -1,6 +1,6 @@
 # Vox Mechanica MCP · Design
 
-**Version 0.5 · 24 December 2026 · Implemented so far: the acceptance data, a minimal server and the check through MCP, for the first access version of the first scenario**
+**Version 0.5 · 24 December 2026 · Implemented so far: the acceptance data, a minimal server, the check through MCP and the test of its sensitivity, for the first access version of the first scenario**
 
 [Competitors and chosen features](COMPETITORS.md) · [ADR-002: why design 0.3 was cut down, and the decisions of 0.5](ADR-002.md)
 
@@ -267,7 +267,7 @@ The check is started with one command from the server project.
 
 **The definition stays the same.** The check compares the name, description, input schema, output schema and annotations across fresh starts and both access versions. The allow list never enters the definition.
 
-**Implemented so far.** Steps 1 to 5 for the first access version. The second access version, the comparison of the definition across both versions and step 6 come with the access card.
+**Implemented so far.** Steps 1 to 5 for the first access version, and the two planted violations of the paragraph below. The second access version, the comparison of the definition across both versions and step 6 come with the access card.
 
 **Sensitivity of the check.** Two violations are planted in the server, one at a time: an API request on a `NOT_ALLOWED` refusal, and the value of a hidden field with a canary marker in `ownerTeam`. The check must fail on each and name the reason. Before the violations are planted and after they are removed, the ordinary check passes.
 

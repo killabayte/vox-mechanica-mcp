@@ -2,7 +2,7 @@
 
 This is the only scenario of the first version, described in section 3 of the [design](../../docs/DESIGN.md): the payments on-call engineers ask which team owns the service `checkout`, and a week later the access is widened to `ledger`.
 
-**Status.** The directory holds the acceptance data, a minimal server with the first access version, and the check that runs the acceptance data of that version against the server. The access card, the second access version, the template and the skill come after it. The acceptance data was written first so that the expectations do not follow the implementation.
+**Status.** The directory holds the acceptance data, a minimal server with the first access version, the check that runs the acceptance data of that version against the server, and a test that this check fails on two planted violations. The access card, the second access version, the template and the skill come after it. The acceptance data was written first so that the expectations do not follow the implementation.
 
 ## What is here
 
@@ -17,6 +17,7 @@ This is the only scenario of the first version, described in section 3 of the [d
 | [`tests/acceptance/`](tests/acceptance/README.md) | The independent examples: inputs, mock API responses, expected results and expected requests for both access versions |
 | [`tests/check.mjs`](tests/check.mjs) | The check: runs the examples against the built server through an MCP client |
 | [`tests/mock-api.mjs`](tests/mock-api.mjs) | The mock API of the check, which records every request |
+| [`tests/sensitivity.mjs`](tests/sensitivity.mjs) | The sensitivity of the check: plants two violations in a copy of the server and requires the check to fail on each |
 | [`tests/entry.mjs`](tests/entry.mjs) | The test entry point: starts the server against the mock API. Not part of a production start |
 
 ## The two access versions
@@ -74,6 +75,25 @@ The check prints one line for each example, the measured sizes and `The check pa
 - The clock of the rate limit is set by the check, so the rate example does not wait a minute.
 
 **What the check does not cover:** the second access version, the limits of 5 seconds and 256 KiB, which have no example in the acceptance data, and a real catalog.
+
+### Sensitivity of the check
+
+```sh
+npm run check:sensitivity
+```
+
+A check that never fails shows nothing. This command plants two violations in the server, one after the other, and requires the check to fail on each for the reason of that violation. Before the first and after the last, the ordinary check must pass.
+
+| Name | Planted violation | What the check must report |
+|---|---|---|
+| `extra-request` | An API request on a `NOT_ALLOWED` refusal. The refusal itself stays correct | `1 API request(s) instead of 0` in `billing-not-allowed` and `ledger-one-group`, and in no other example |
+| `canary` | The owner is taken from `spec.owner`, a field of the API response that the server must not read. Its value is a valid group name, so the result still fits the output schema | `"vox-canary-" appears on stdout` in `checkout-one-group` and `rate-limit`, and in no other example |
+
+`npm run check:sensitivity -- extra-request` and `npm run check:sensitivity -- canary` plant one violation alone, between the two ordinary checks.
+
+Each violation is planted in a fresh copy of the project in a temporary directory. One piece of the source is replaced there, the copy is built and checked, and the copy is removed. The source in this directory is only read.
+
+A run that ends with `The check is sensitive to both violations.` and exit status 0 means that the check passed on the unchanged server, ran to its end and failed on each planted violation in exactly the expected examples with the expected reason, and passed again. A check that misses a violation, fails for the reason of the other one, or does not finish its report makes the command fail.
 
 ## When the server does not start
 
