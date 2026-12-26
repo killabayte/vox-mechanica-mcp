@@ -159,7 +159,7 @@ For step 7 the check names its temporary contract in the variable `VOX_TEST_CONT
 | Handshake | `server/discover`, whose answer lists the revision | `initialize`, whose answer gives the revision |
 | Cache hints of `tools/list` | `ttlMs` 0 and `cacheScope` `private` | None |
 | Added to a tool result | `resultType` and `_meta` with the server name and version | Nothing |
-| Size of the same result | Larger. Both largest results of the report are on this revision | Smaller |
+| Size of the same result | Larger, both in the examples and in step 7 | Smaller |
 
 Only the MCP client of the pinned SDK was tried, over stdio. The official conformance tests of MCP were not run.
 

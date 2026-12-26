@@ -563,16 +563,16 @@ async function main() {
       if (problems.length > 0) total.failed++;
       total.problems += problems.length;
     }
+    const card = cardDifferences(contract);
+    console.log(`${card.length === 0 ? 'ok    ' : 'FAILED'}  ACCESS.md`);
+    for (const problem of card) console.log(`        - ${problem}`);
+    total.problems += card.length;
+
     permitted = await runLargestPermitted(mock, directory);
   } finally {
     mock?.close();
     rmSync(directory, { recursive: true, force: true });
   }
-
-  const card = cardDifferences(contract);
-  console.log(`${card.length === 0 ? 'ok    ' : 'FAILED'}  ACCESS.md`);
-  for (const problem of card) console.log(`        - ${problem}`);
-  total.problems += card.length;
 
   console.log(`${permitted.problems.length === 0 ? 'ok    ' : 'FAILED'}  ${LARGEST_PERMITTED}`);
   for (const problem of permitted.problems) console.log(`        - ${problem}`);

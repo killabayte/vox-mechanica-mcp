@@ -9,7 +9,7 @@ import { NAME_MAX_LENGTH, OPERATION_ID, SERVICE_PATTERN, TOKEN_ENV } from './ope
 
 const SERVICE_NAME = new RegExp(SERVICE_PATTERN);
 /**
- * The server name travels with every result, so its length counts towards the size of a result.
+ * On revision 2026-07-28 the server name travels with every result and counts towards its size.
  * The check reads this limit to build the largest result that a contract permits.
  */
 export const SERVER_NAME_MAX_LENGTH = 32;
