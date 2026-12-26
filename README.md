@@ -110,6 +110,7 @@ These two lines are options, not a whole command. The demonstration ran without 
 | [Demonstration](docs/DEMONSTRATION.md) | What the two conversations of the first scenario did in Claude Code and in Codex, what was checked independently and what the record does not show |
 | [Real Backstage](docs/BACKSTAGE.md) | What a locally installed Backstage answered to the unchanged server, how to repeat the run, what differs from the mock API and which limits were found |
 | [Second API](docs/SECOND-API.md) | What a trial with the GitHub REST API could use again, what had to be written, and what two models proposed for the field selection |
+| [Tool choice](docs/TOOL-CHOICE.md) | For which of eight phrases Claude Code and Codex called the tool, and for which they left it alone |
 | [Competitors](docs/COMPETITORS.md) | What is on the market, which features we take, and what we found about gRPC, context size and security |
 | [ADR-002](docs/ADR-002.md) | Why design 0.3 was cut down, which options were considered, and the decisions of 0.5 |
 

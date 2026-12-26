@@ -160,7 +160,7 @@ One file holds the access decisions. The format is JSON with a closed schema: an
 | `upstream.baseUrl` | Reviewed HTTPS address without credentials, query or fragment, written exactly as it is used and without a trailing slash. The token is sent there |
 | `upstream.tokenEnv` | Fixed to `BACKSTAGE_TOKEN` for this operation. The contract contains no token |
 | `purpose` | Why people need the tool. One line |
-| `description` | Reviewed tool description, by which the model chooses the tool. One line of 1 to 160 printable ASCII characters |
+| `description` | Reviewed description of the tool, published in the tool list. One line of 1 to 160 printable ASCII characters |
 | `operation`, `source` | The API operation and its place in the saved copy of the documentation. `source.file` is one line |
 | `allow` | The allowed objects. Each entry contains a valid service name and a reason of one line. Service names are unique |
 | `output` | The fields that go to the agent |
@@ -335,7 +335,7 @@ There is no separate approval system. If the code of the field selection or of t
 | Inspector CLI, the official conformance tests | Running code written by the agent |
 | Support for a second API. It was tried once, and the [record](SECOND-API.md) says what is shared and whether a model may be trusted with the field selection | An expression language in the contract |
 | Write operations | Our own hosting and policy engine |
-| A check of when the model chooses the tool and when it leaves it unused | A classifier of hidden data |
+| A repeatable check of tool choice. A [trial in Claude Code and Codex](TOOL-CHOICE.md) records when each model called the tool and when it left it unused | A classifier of hidden data |
 | Python, MCPB packages, integration with external policies | A required number of evaluation questions |
 | Process permissions, audit logs, distribution hardening and alternative transports | A tool search engine, a code execution mode or a token estimator |
 
