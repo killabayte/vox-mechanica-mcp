@@ -76,6 +76,7 @@
     <a class="sub" href="#review">Review the project</a>
     <a class="sub" href="#reports">Check it yourself</a>
     <a class="sub" href="#start">Build and start</a>
+    <a class="sub" href="#register">Register in your agent</a>
     <a href="#change-access">A change of access</a>
     <a href="#without-an-agent">Without an agent</a>
     <a href="#when-it-stops">When the skill stops</a>
@@ -252,7 +253,7 @@ The check is sensitive to both violations.</pre>
         <pre tabindex="0" translate="no"><code data-source>npm ci --ignore-scripts
 npm run build</code></pre>
       </div>
-      <p>Supply the token in the process environment variable <code>BACKSTAGE_TOKEN</code> and run the built server.</p>
+      <p>The command below starts the built server. The server reads its token from the environment variable <code>BACKSTAGE_TOKEN</code>.</p>
       <div class="snippet">
         <div class="snippet-head">
           <span>Server project</span>
@@ -260,8 +261,40 @@ npm run build</code></pre>
         </div>
         <pre tabindex="0" translate="no"><code data-source>node dist/main.js</code></pre>
       </div>
-      <p>An MCP host starts the server as a child process with that command and variable. The server speaks MCP over standard input and output (stdio). Start <code>node</code> directly. Standard output carries only the protocol, and a wrapper such as an npm script adds its own lines.</p>
+      <p>You do not need to keep the server running in a terminal. The MCP host starts it as a child process. You register the command in <a href="#register">step 8</a>. The server speaks MCP over standard input and output (stdio). Start <code>node</code> directly. Standard output carries only the protocol, and a wrapper such as an npm script adds its own lines.</p>
       <p>If startup fails, the server writes the reason to standard error and exits with code 1. Check for a missing token, an invalid contract or an address that is not HTTPS. The <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md#when-the-server-does-not-start">project README</a> lists the startup errors.</p>
+
+      <h3 id="register"><span class="step-index">8</span>Register it in your agent</h3>
+      <p>Your agent is the MCP host. Register the command once in the agent’s user settings. The tool then becomes available in every project you open with that agent.</p>
+      <div class="notice">
+        <strong>Give the variable name, never the token value.</strong>
+        <p>Both entries name the variable <code>BACKSTAGE_TOKEN</code>. The agent reads its value from the environment in which you start it. Do not pass the value with <code>-e</code> or <code>--env</code>. The agent saves it in its configuration file. A token typed into the command line can also remain in your shell history. Register the server only in an agent you trust with this token.</p>
+      </div>
+      <p>In both entries replace <code>/absolute/path/to/project</code> with the folder of the server project. <code>payments-catalog</code> is the name under which the agent lists the server.</p>
+      <h4>Claude Code</h4>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Any folder</span>
+          <button type="button" class="copy" hidden data-copy="Copy" data-copied="Copied" data-manual="Selected · copy manually"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Copy</span></button>
+        </div>
+        <pre tabindex="0" translate="no"><code data-source>claude mcp add-json --scope user payments-catalog '{"command":"node","args":["/absolute/path/to/project/dist/main.js"],"env":{"BACKSTAGE_TOKEN":"${BACKSTAGE_TOKEN}"}}'</code></pre>
+      </div>
+      <p>The single quotes keep <code>${BACKSTAGE_TOKEN}</code> as text, so the entry stores the name and not the value. To remove the registration, run <code>claude mcp remove payments-catalog -s user</code>.</p>
+      <h4>Codex</h4>
+      <p>This version of <code>codex mcp add</code> cannot write <code>env_vars</code>, the list of variables that Codex passes to the server from its own environment. Add the entry to <code>~/.codex/config.toml</code> by hand.</p>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>~/.codex/config.toml</span>
+          <button type="button" class="copy" hidden data-copy="Copy" data-copied="Copied" data-manual="Selected · copy manually"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Copy</span></button>
+        </div>
+        <pre tabindex="0" translate="no"><code data-source>[mcp_servers.payments-catalog]
+command = "node"
+args = ["/absolute/path/to/project/dist/main.js"]
+env_vars = ["BACKSTAGE_TOKEN"]</code></pre>
+      </div>
+      <p>To remove the registration, run <code>codex mcp remove payments-catalog</code>.</p>
+      <p>Register first. Then start the agent from an environment that holds <code>BACKSTAGE_TOKEN</code>, and ask it to call <code>get_service_owner</code> for <code>checkout</code>.</p>
+      <p>Tried with Claude Code 2.1.358 and Codex CLI 0.167.0. Registration and removal were tried in an isolated configuration directory for each agent. In one headless conversation with each agent, the tool returned the owner of <code>checkout</code> and <code>NOT_ALLOWED</code> for <code>billing</code>. For these conversations the server settings were supplied on the command line, with one extra variable for the test certificate. Loading the stored registration in a conversation was not tried. The <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md#register-the-server-in-an-agent">project README</a> has the details.</p>
     </section>
 
     <section>
@@ -324,7 +357,7 @@ cmp "$project/ACCESS.md" examples/backstage-owner/ACCESS.md</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Project">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.1.2</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.1.3</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DESIGN.md">Design 0.5</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
