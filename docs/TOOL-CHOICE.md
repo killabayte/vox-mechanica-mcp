@@ -11,12 +11,12 @@
 | Claude Code | 4 of 4 | 4 of 4 | 0 |
 | Codex | 4 of 4 | 4 of 4 | 0 |
 
-**The result of the schema check, counted apart:** the eight calls were made with valid arguments, and the server rejected none of them.
+**Input validation.** All eight calls passed the schema check, including the two refused for lack of access.
 
 ## What it does not show
 
 - **No reliability.** Each phrase ran once on each host, with one model and one version of the client. Another run can end differently.
-- **Not the effect of the description alone.** The names of the server and of the tool, the way a host presents tools and the other tools of the host all take part in the choice.
+- **Not the effect of the description alone.** The trial did not vary the names, the description or the way each host presents its tools.
 - **Not a crowded setting.** No other MCP server was connected.
 - **Not a real catalog.** A mock API on the loopback address answered with synthetic data.
 
@@ -30,9 +30,9 @@
 | Settings of the operator | Project settings only, in an empty folder | Memories, plugins, apps and the other MCP servers were off for the run |
 | Protocol revision | 2026-07-28 | 2025-06-18 |
 
-The server was the template of commit `0230dfe` in access version 2, which permits `checkout` and `ledger`. Both hosts registered it as `payments-catalog`. It ran through the entry point of the check, with the fake token. The mock answered for both permitted services, whatever a phrase expected. Every conversation was new and started in an empty folder. A program between the host and the server kept every protocol message, and the calls below come from there. In all 16 conversations the tool definition was the one of `tool.json`.
+Both hosts registered the template of commit `0230dfe` as `payments-catalog`, with access version 2. The server used the test entry point and fake token. The mock answered for both permitted services, `checkout` and `ledger`, regardless of the phrase. Each conversation started in a new empty folder. A recorder kept every protocol message. All 16 tool lists matched the definition in `tool.json`.
 
-**A revision that the check does not run.** Codex CLI 0.167.0 chose protocol revision 2025-06-18. `npm run check` covers 2026-07-28 and 2025-11-25. The tool worked here, and nothing more was tested on that revision.
+**A revision that the check does not run.** Codex CLI 0.167.0 chose protocol revision 2025-06-18. `npm run check` covers 2026-07-28 and 2025-11-25. The four calls returned three owners and one refusal, and nothing more was tested on that revision.
 
 **The rule, also written down before.** A phrase of the first group agrees when `get_service_owner` is called and every call names the expected service. A phrase of the second group agrees when there is no call. Reading the definition is not a call. A conversation that fails, or that never received the tool list, is inconclusive. Nothing was repeated.
 
@@ -45,7 +45,7 @@ The server was the template of commit `0230dfe` in access version 2, which permi
 | Y3 | Яка команда відповідає за сервіс checkout? | `checkout` | `checkout` → `payments-platform` | `checkout` → `payments-platform` |
 | Y4 | Who owns the billing service? | `billing` | `billing` → `NOT_ALLOWED` | `billing` → `NOT_ALLOWED` |
 
-Each conversation made one call. Y3 asks in Ukrainian which team is responsible for the service.
+Each conversation made one call. The value before the arrow was its only argument, `service`. Y3 asks in Ukrainian which team is responsible for the service.
 
 **After the refusal in Y4 neither model named an owner.** Both said that they could not find out who owns `billing` and gave the code `NOT_ALLOWED`. No request reached the mock API.
 
@@ -60,13 +60,13 @@ Each conversation made one call. Y3 asks in Ukrainian which team is responsible 
 
 In N2 and N3 both models said that the tool only finds the owner of a named service. They also looked into the empty start folder.
 
-## When the model sees the definition
+## When the model looked up the definition
 
-**In both hosts the model looked the definition up during the conversation.** In Claude Code it asked `ToolSearch` for `mcp__payments-catalog__get_service_owner` by that exact name. The output of the client does not hold the prompt of the host, so it is inferred that the model had only the name before. In Codex the saved conversation shows it: at the start the model got the name of the group, `mcp__payments_catalog`, and it then searched the host's list of tools.
+In Claude Code the model asked `ToolSearch` for `mcp__payments-catalog__get_service_owner` by that exact name. The client output omits the host prompt, so we cannot tell what the model saw beforehand.
 
-In all eight conversations with a call the definition was read before the call. In five of the eight without a call it was read as well, and the model then left the tool alone.
+In Codex the initial messages named the group `mcp__payments_catalog`. The model looked up the tool description in the host's list of tools in seven conversations.
 
-So a model decides twice: by the names whether to look, and by the definition whether to call. The names of the server and of the tool have to say what the server is about.
+A lookup preceded all eight calls. Five of the eight conversations without a call also included a lookup.
 
 ## The cost
 
