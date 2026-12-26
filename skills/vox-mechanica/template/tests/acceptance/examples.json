@@ -85,6 +85,68 @@
       ]
     },
     {
+      "id": "invalid-missing-name",
+      "designRow": "Invalid input: missing name",
+      "mock": {
+        "path": "/api/catalog/entities/by-name/component/default/checkout",
+        "status": 200,
+        "body": "responses/checkout.one-group.json"
+      },
+      "steps": [
+        {
+          "arguments": {}
+        }
+      ]
+    },
+    {
+      "id": "invalid-not-text",
+      "designRow": "Invalid input: a number instead of a name",
+      "mock": {
+        "path": "/api/catalog/entities/by-name/component/default/checkout",
+        "status": 200,
+        "body": "responses/checkout.one-group.json"
+      },
+      "steps": [
+        {
+          "arguments": {
+            "service": 7
+          }
+        }
+      ]
+    },
+    {
+      "id": "invalid-too-long",
+      "designRow": "Invalid input: a name longer than 63 characters",
+      "mock": {
+        "path": "/api/catalog/entities/by-name/component/default/checkout",
+        "status": 200,
+        "body": "responses/checkout.one-group.json"
+      },
+      "steps": [
+        {
+          "arguments": {
+            "service": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invalid-path-syntax",
+      "designRow": "Invalid input: path syntax in the name",
+      "mock": {
+        "path": "/api/catalog/entities/by-name/component/default/checkout",
+        "status": 200,
+        "body": "responses/checkout.one-group.json"
+      },
+      "steps": [
+        {
+          "arguments": {
+            "service": "checkout/../billing"
+          }
+        }
+      ]
+    },
+    {
       "id": "owner-is-person",
       "designRow": "The owner is a person",
       "mock": {

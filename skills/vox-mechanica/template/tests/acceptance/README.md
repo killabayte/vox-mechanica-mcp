@@ -68,6 +68,21 @@ No message of the server on stdout or stderr may contain `vox-canary-` or a phra
 
 Every other example makes one call and may share a server process with others.
 
+## Invalid inputs
+
+Each example below expects an input rejection and no API request.
+The check also compares the complete input schema with `tool.json`.
+
+| Schema rule | Example or limit of the check |
+|---|---|
+| Root `type: object` | The SDK rejects a list or a string with protocol error `-32602` before the tool schema is applied. There is no tool result to compare. |
+| `required` | `invalid-missing-name` |
+| `additionalProperties: false` | `invalid-extra-field` |
+| `service` has `type: string` | `invalid-not-text` |
+| `service` has `minLength: 1` | `invalid-empty-name`. The empty string also breaks the pattern, so this example cannot establish that the minimum length is enforced separately. |
+| `service` has `maxLength: 63` | `invalid-too-long` |
+| `service` matches `pattern` | `invalid-path-syntax` |
+
 ## Where each row of the design table is
 
 | Row of section 3 of the design | Example |
@@ -75,7 +90,7 @@ Every other example makes one call and may share a server process with others.
 | `checkout`, the owner is one group | `checkout-one-group` |
 | `ledger`, the owner is one group | `ledger-one-group` |
 | `billing` | `billing-not-allowed` |
-| Invalid input: empty name, extra field | `invalid-empty-name`, `invalid-extra-field` |
+| Invalid input: empty name, extra field, missing name, a number instead of a name, a name longer than 63 characters, or path syntax in the name | `invalid-empty-name`, `invalid-extra-field`, `invalid-missing-name`, `invalid-not-text`, `invalid-too-long`, `invalid-path-syntax` |
 | The owner is a person | `owner-is-person` |
 | Several owners | `several-owners` |
 | No `ownedBy` relation | `no-owned-by-relation` |

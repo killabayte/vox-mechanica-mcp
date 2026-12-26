@@ -97,7 +97,7 @@ The Backstage catalog has the operation [`GetEntityByName`](https://github.com/b
 | `checkout`, the owner is one group | `service` and `ownerTeam` | The same | 1 |
 | `ledger`, the owner is one group | `NOT_ALLOWED` | `service` and `ownerTeam` | 0, then 1 |
 | `billing` | `NOT_ALLOWED` | `NOT_ALLOWED` | 0 |
-| Invalid input: empty name, extra field | The call is rejected | The call is rejected | 0 |
+| Invalid input: empty name, extra field, missing name, a number instead of a name, a name longer than 63 characters, or path syntax in the name | The call is rejected | The same | 0 |
 | The owner is a person | `OWNER_UNAVAILABLE` | The same | 1 |
 | Several owners | `OWNER_UNAVAILABLE` | The same | 1 |
 | No `ownedBy` relation | `OWNER_UNAVAILABLE` | The same | 1 |
@@ -335,7 +335,7 @@ There is no separate approval system. If the code of the field selection or of t
 | Inspector CLI, the official conformance tests | Running code written by the agent |
 | Support for a second API. It was tried once, and the [record](SECOND-API.md) says what is shared and whether a model may be trusted with the field selection | An expression language in the contract |
 | Write operations | Our own hosting and policy engine |
-| Automatic generation of invalid inputs for every schema rule, and a check that the model chooses the tool | A classifier of hidden data |
+| A check of when the model chooses the tool and when it leaves it unused | A classifier of hidden data |
 | Python, MCPB packages, integration with external policies | A required number of evaluation questions |
 | Process permissions, audit logs, distribution hardening and alternative transports | A tool search engine, a code execution mode or a token estimator |
 
@@ -363,6 +363,6 @@ After that the work stops, and the owner decides whether going further is justif
 - The process runs with the user's operating-system rights. Vox does not isolate malicious code, verify token privileges or protect against a malicious host.
 - A valid group identifier can be misleading. Its format does not establish its meaning or truth.
 - The rate limit applies to one process and resets on restart.
-- The size check measures the agreed examples. The host controls its context.
+- The size check measures the results of the agreed examples and the largest result the contract permits. The host decides what enters the model's context.
 
 The tasks and their order are kept in [GitHub Issues](https://github.com/killabayte/vox-mechanica-mcp/issues).

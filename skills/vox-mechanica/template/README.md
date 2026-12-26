@@ -131,7 +131,7 @@ npm run check
 The command builds the server and runs [`tests/check.mjs`](tests/check.mjs). The check needs no credentials and no network beyond the loopback address. It was run with Node.js 22.6.0 on macOS.
 
 1. It starts a mock API on the loopback address. The mock returns the prepared responses of the acceptance data and records every request.
-2. For each of the 17 examples it starts the built server as a new process twice, once for each protocol revision of `tests/revisions.mjs`, and calls it with the MCP client of the SDK: on 2026-07-28 and on 2025-11-25. On every start it requires that the client negotiated the chosen revision and that the handshake of the server names it. A start on another revision does not count.
+2. For each of the 21 examples it starts the built server as a new process twice, once for each protocol revision of `tests/revisions.mjs`, and calls it with the MCP client of the SDK: on 2026-07-28 and on 2025-11-25. On every start it requires that the client negotiated the chosen revision and that the handshake of the server names it. A start on another revision does not count.
 3. It compares the tool definition and the cache hints of the revision with `tool.json`, and every result and every recorded request with the prepared expectations of the access version: `expected.v1.json` or `expected.v2.json`, the one that names the same services as the `allow` list of `access.json`. A result is compared twice: as the client returns it and as the server wrote it.
 4. It measures the tool definition and every result and compares the sizes with the limits of `tool.json`.
 5. It searches everything the server wrote to stdout and stderr for the markers of `canaries.json`. The fake token is one of them.
