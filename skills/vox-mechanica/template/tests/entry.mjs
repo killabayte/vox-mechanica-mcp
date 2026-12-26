@@ -4,14 +4,19 @@
  * It starts the same server code as `src/main.ts`, with three differences:
  *
  * - The address is the local mock API: the loopback address, a port named by
- *   the check, and the base path of `access.json`. Nothing else can be set.
+ *   the check, and the base path of the contract. Nothing else of it can be set.
  * - The token is the fake one of the acceptance data. No variable of the
  *   environment supplies a credential.
  * - The clock of the rate limit is a file that the check writes: the time in
  *   milliseconds. A test start never uses the real clock.
+ *
+ * For its measurement of the largest permitted result the check names another
+ * contract in `VOX_TEST_CONTRACT_FILE`. It is read and validated like
+ * `access.json`. The address, the token and the clock stay as above.
  */
 
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { readContract } from '../dist/contract.js';
 import { createServerFactory } from '../dist/server.js';
@@ -36,7 +41,10 @@ try {
   }
   readClock(clockFile);
 
-  const contract = readContract(new URL('../access.json', import.meta.url));
+  const contractFile = process.env.VOX_TEST_CONTRACT_FILE ?? '';
+  const contract = readContract(
+    contractFile === '' ? new URL('../access.json', import.meta.url) : pathToFileURL(contractFile),
+  );
   const canaries = JSON.parse(readFileSync(new URL('./acceptance/canaries.json', import.meta.url), 'utf8'));
   const basePath = new URL(contract.upstream.baseUrl).pathname;
 
