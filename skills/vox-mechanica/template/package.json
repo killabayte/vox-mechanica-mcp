@@ -1,18 +1,18 @@
 {
-  "name": "backstage-service-owner",
+  "name": "my-mcp-server",
   "version": "0.1.0",
   "private": true,
-  "description": "An MCP server that tells which team owns a service in the Backstage catalog. It answers only for the services listed in access.json.",
+  "description": "A standalone MCP server. Each file in src/tools/ is one tool.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": ">=22.6.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "card": "tsc -p tsconfig.json && node dist/write-card.js",
-    "check": "tsc -p tsconfig.json && node tests/check.mjs",
-    "check:sensitivity": "tsc -p tsconfig.json && node tests/sensitivity.mjs"
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "card": "npm run --silent build && node dist/write-card.js",
+    "check": "npm run --silent build && node --test --test-reporter=dot tests/core.test.mjs && node tests/check.mjs",
+    "try": "npm run --silent build && node tests/try.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",

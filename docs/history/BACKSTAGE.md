@@ -1,5 +1,7 @@
 # The check against a real Backstage
 
+> **Historical.** This describes the version before 0.2.0 of the skill, which built one server for one Backstage operation. The present project is in the [README](../../README.md).
+
 **25 December 2026 · Backstage 1.58.0, a new app on the operator's machine · synthetic entities only**
 
 Until now the server was checked only against a mock API. This is the record of issue #10: the unchanged server was started through its production entry point and asked the catalog of a real Backstage. The route, the authorization, the structure of an entity and the owner rule are confirmed. Two synthetic error responses were inaccurate and are corrected. Three limits were found and are written down [at the end](#limits-found).
@@ -21,8 +23,8 @@ Until now the server was checked only against a mock API. This is the record of 
 | Backstage | 1.58.0, a new app made by `@backstage/create-app` 0.9.5. `@backstage/plugin-catalog-backend` 4.1.0, `@backstage/backend-defaults` 0.20.0, `@backstage/catalog-model` 1.10.4 |
 | Where | In a container of the image `node:24-bookworm`, Node.js 24.24.0, because a new app needs Node.js 24 or 26. Port 7007 was open on the machine itself only |
 | Start | `yarn workspace backend start`: the backend alone, in its development start, with the embedded PostgreSQL of a new app |
-| Settings | [`examples/local-backstage/app-config.local.yaml`](../examples/local-backstage/app-config.local.yaml): HTTPS, two static tokens from the environment, and one more catalog location |
-| Entities | [`examples/local-backstage/entities.yaml`](../examples/local-backstage/entities.yaml): 17 synthetic entities. The example entities of a new app stayed |
+| Settings | [`examples/local-backstage/app-config.local.yaml`](local-backstage/app-config.local.yaml): HTTPS, two static tokens from the environment, and one more catalog location |
+| Entities | [`examples/local-backstage/entities.yaml`](local-backstage/entities.yaml): 17 synthetic entities. The example entities of a new app stayed |
 | Server | The template of this repository with the server code of commit `6163bbb`, started as `node dist/main.js` |
 | Caller | A program with the MCP client of the SDK, 2.6.0, over stdio, on both revisions: 2026-07-28 and 2025-11-25. It is not part of the repository |
 | Machine | macOS, Node.js 22.6.0, npm 10.8.2, Docker 20.10.22 |

@@ -1,5 +1,7 @@
 # Tool choice: when two agents call the tool and when they do not
 
+> **Historical.** This describes the version before 0.2.0 of the skill, which built one server for one Backstage operation. The present project is in the [README](../../README.md).
+
 **26 December 2026 · Claude Code and Codex · eight phrases, 16 conversations, one attempt each**
 
 `npm run check` tests the server with a client that always calls the tool. It cannot say whether an agent would. This is the record of the second part of issue #12: eight phrases, written down before the first counted conversation, were given once each to Claude Code and to Codex with the server connected.

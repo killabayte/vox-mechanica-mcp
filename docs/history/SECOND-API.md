@@ -1,5 +1,7 @@
 # A second API: what is shared and what is not
 
+> **Historical.** This describes the version before 0.2.0 of the skill, which built one server for one Backstage operation. The present project is in the [README](../../README.md).
+
 **26 December 2026 · GitHub REST API, version 2026-03-10 · a prototype against a mock API with a fake token, no authenticated request to GitHub**
 
 The server of this repository answers one question from one API: which team owns a service, from a Backstage catalog. This is the record of issue #11. The same approach was tried on another API, to see what can be used again and what has to be written.
