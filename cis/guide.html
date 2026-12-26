@@ -171,8 +171,8 @@ test ! -e .agents/skills/vox-mechanica &amp;&amp; cp -R vox-mechanica-mcp/skills
         <pre lang="en" tabindex="0" translate="no"><code data-source>npm ci --ignore-scripts
 npm run check</code></pre>
       </div>
-      <p>Вы должны увидеть по одному <code>ok</code> на каждый пример и один для карточки, а затем итоги и <code>The check passed.</code> Если пример расходится с ожиданием, отчёт называет пример, версию протокола, вызов и расхождение.</p>
-      <p>Отчёт ниже — для обоих сервисов. Если разрешён только <code>checkout</code>, ожидайте версию доступа 1. Проверка запускает все 17 примеров на двух ревизиях протокола MCP: <code class="keep">2026-07-28</code> и <code class="keep">2025-11-25</code>. Всего это 156 вызовов инструмента.</p>
+      <p>Вы должны увидеть по одному <code>ok</code> на каждый пример, один для карточки и один для самого большого разрешённого результата, а затем итоги и <code>The check passed.</code> Если пример расходится с ожиданием, отчёт называет пример, версию протокола, вызов и расхождение.</p>
+      <p>Отчёт ниже — для обоих сервисов. Если разрешён только <code>checkout</code>, ожидайте версию доступа 1. Проверка запускает все 17 примеров на двух ревизиях протокола MCP: <code class="keep">2026-07-28</code> и <code class="keep">2025-11-25</code>. Это 156 вызовов инструмента. Ещё два вызова, по одному на каждой ревизии, измеряют самый большой результат, который разрешает контракт: результат с самыми длинными разрешёнными именами. В число 156 они не входят: в отчёте для них есть отдельная строка.</p>
       <details class="report">
         <summary>Полный отчёт проверки · версия доступа 2 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <pre lang="en" translate="no">ok      checkout-one-group
@@ -193,13 +193,15 @@ ok      group-name-instruction
 ok      redirect
 ok      rate-limit
 ok      ACCESS.md
+ok      largest-permitted-result
 
 Access version 2: checkout, ledger.
 Examples: 17 of 17 agree on both revisions. Tool calls: 156 of 156. Results on stdout: 156.
 Revision 2026-07-28: 17 fresh starts, the revision on 17, the expected tool definition and cache hints on 17.
 Revision 2025-11-25: 17 fresh starts, the revision on 17, the expected tool definition and cache hints on 17.
 Tool definition: 951 bytes, limit 2048.
-Largest tool result: 293 bytes, limit 512, in checkout-one-group on 2026-07-28.
+Largest tool result in the examples: 293 bytes, limit 512, in checkout-one-group on 2026-07-28.
+Largest permitted tool result: 511 bytes on 2026-07-28, 378 bytes on 2025-11-25, limit 512.
 The check passed.</pre>
       </details>
       <p>Теперь проверьте, замечает ли она два намеренных нарушения. Команда работает с новыми копиями проекта.</p>
@@ -344,7 +346,7 @@ cmp "$project/ACCESS.md" examples/backstage-owner/ACCESS.md</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проект">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скилл 0.1.3</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скилл 0.1.4</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DESIGN.md">Дизайн 0.5</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
