@@ -2,7 +2,7 @@
 name: vox-mechanica
 description: Agree with a team on what an agent may read from their Backstage catalog, and prepare a small standalone MCP server that keeps to those limits and checks them. Also change the access of a server that was made this way. Use for "build an MCP server for our Backstage catalog", "the agent must find out which team owns a service", "add a service to the access of our MCP server", or when the user names Vox Mechanica.
 metadata:
-  version: 0.1.2
+  version: 0.1.3
 ---
 
 # Vox Mechanica
@@ -79,6 +79,6 @@ A change of anything but the list of services is not a change of access. The des
 - **What the check showed:** the access version, the number of examples and calls, and the verdict. Say that it ran against a mock API with agreed examples. It is not a test against the real catalog and not a complete proof of security.
 - **The token.** Use a dedicated read-only token of the catalog, in the environment variable `BACKSTAGE_TOKEN`. Vox cannot verify what the token is allowed to do.
 - **The limits:** 60 valid calls in 60 seconds per process, at most one catalog request per call, no redirects or retries, a 5-second deadline and a response limit of 256 KiB. The check measures the tool definition against 2,048 bytes and each observed result against 512 bytes.
-- **How to start the server:** `npm ci --ignore-scripts`, then `npm run build`, then `node dist/main.js` with `BACKSTAGE_TOKEN` set. An MCP host starts that command itself.
+- **How to start the server:** `npm ci --ignore-scripts`, then `npm run build`, then `node dist/main.js` with `BACKSTAGE_TOKEN` set. An MCP host starts that command itself. The section "Register the server in an agent" of the project's `README.md` gives the tried steps for Claude Code and Codex. Tell the owner about them. Do not register the server and do not change the configuration of a host yourself: registering and removing are the owner's actions.
 - **Who gets the access:** everyone who starts the server with this configuration.
 - **How to approve:** for a new project, review the project together with its contract and access card. For a change of access, review the differences in `access.json` and `ACCESS.md` together. The owner decides what to commit. The project builds and checks itself without this skill or a model.
