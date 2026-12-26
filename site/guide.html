@@ -40,7 +40,7 @@
     <div>
       <p class="eyebrow">Practical guide</p>
       <h1>Build your own <em>MCP server</em></h1>
-      <p class="intro">Try a public lookup with no token, or use your own question and API docs. Choose a task that needs just one HTTPS GET and returns JSON.</p>
+      <p class="intro">Try a public lookup with no token, or use your own question and API docs. Choose a task that needs just one HTTPS GET with a JSON answer, or <a href="#local-program">one local program</a>.</p>
     </div>
     <svg class="folder" viewBox="0 0 360 270" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
@@ -76,8 +76,9 @@
     <a class="sub" href="#decide">Review access</a>
     <a class="sub" href="#start">Ask your question</a>
     <a href="#change-access">Add a tool</a>
+    <a href="#local-program">Use a local program</a>
     <a href="#without-an-agent">Write a tool by hand</a>
-    <a href="#register">Use a token</a>
+    <a href="#register">Use a token or a variable</a>
     <a href="#remove">Remove a tool</a>
     <a href="#when-it-stops">Troubleshooting</a>
   </nav>
@@ -145,7 +146,7 @@
       <div class="results" translate="no">
         <code>{"version":"1.33",<wbr>"supported":false,<wbr>"until":"2026-06-28"}</code>
       </div>
-      <p>To make the same real call without the agent, run this in the server folder. Use the tool name and the input fields listed under “Agent sends” in your <code>ACCESS.md</code>.</p>
+      <p>To make the same real call without the agent, run this in the server folder. In your <code>ACCESS.md</code>, take the tool name from the section heading and the input fields from the “Agent sends” row.</p>
       <div class="snippet">
         <div class="snippet-head">
           <span>Server folder</span>
@@ -166,9 +167,22 @@
         <blockquote><p data-source>add a tool that finds the latest version of an npm package</p></blockquote>
       </div>
       <p>The skill runs the check before and after the change. Review the lines it adds to <code>ACCESS.md</code>. Access for existing tools should stay the same.</p>
-      <p>If the tool needs a new token variable, <a href="#register">update the registration</a>. Start a new conversation to use the tool.</p>
+      <p>If the tool needs a new environment variable, <a href="#register">update the registration</a>. Start a new conversation to use the tool.</p>
     </section>
 
+    <section>
+      <h2 id="local-program">Use a local program</h2>
+      <p>The answer can also come from a program on your computer. Name the program and say what you want to know.</p>
+      <div class="snippet prompt">
+        <div class="snippet-head">
+          <span>Message to the agent</span>
+          <button type="button" class="copy" hidden data-copy="Copy" data-copied="Copied" data-manual="Selected · copy manually"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Copy</span></button>
+        </div>
+        <blockquote><p data-source>Use the vox-mechanica skill. My agent should be able to see how many replicas of a deployment are ready in our staging cluster. Use kubectl.</p></blockquote>
+      </div>
+      <p>The skill shows you the complete command before it builds anything. Check that it only reads, and that the cluster, repository or folder is the right one. The agent can only fill in the values shown in braces. Check that none of them chooses what the command does.</p>
+      <p>The program runs with your rights and uses your settings, such as your kubeconfig. The core can’t know what it does.</p>
+    </section>
     <section>
       <h2 id="without-an-agent">Write a tool by hand</h2>
       <p>In your server folder, add the two files below to try the template’s <code>latest_release</code> tool. It reads the latest published GitHub release for <code>cli/cli</code> or <code>astral-sh/uv</code>. Leave the shared core alone.</p>
@@ -282,14 +296,14 @@ npm run check</code></pre>
     </section>
 
     <section>
-      <h2 id="register">Use a token</h2>
+      <h2 id="register">Use a token or a variable</h2>
       <div class="notice">
         <strong>Read the tool file and check the destination first.</strong>
         <p>A tool file is trusted code. It runs with your rights. Use a read-only token. Keep its value out of the conversation, examples and registration.</p>
       </div>
       <p>In the tool’s <code>source</code>, name the environment variable that holds the token. The template’s <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/src/tools/get_service_owner.ts">service owner tool</a> uses <code>token: { env: 'BACKSTAGE_TOKEN' }</code>. Its <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/tests/tools/get_service_owner.json">examples</a> use <code>Bearer &lt;token&gt;</code> in the expected header. If you changed the tool, update the expected header in its examples and rerun <code>npm run card</code> and <code>npm run check</code> as in <a href="#review">step 3</a> before you register it.</p>
-      <p>Set the variable named in <code>ACCESS.md</code> in the environment where you start the agent. The skill can register it with your approval. To do it yourself for this folder, use the entry for your agent below.</p>
-      <p>Replace <code>&lt;server&gt;</code> with the server name, <code>&lt;path&gt;</code> with the absolute path to the server folder and <code>NAME</code> with the variable name everywhere it appears.</p>
+      <p>A local program can need a variable too, such as <code>KUBECONFIG</code>, even without a token. <code>ACCESS.md</code> names the variables in the “Token” row and, for a program, as “from the registration”. Set them all in the environment where you start the agent. The skill can register them with your approval. To do it yourself for this folder, use the entry for your agent below.</p>
+      <p>Replace <code>&lt;server&gt;</code> with the server name, <code>&lt;path&gt;</code> with the absolute path to the server folder and <code>NAME</code> with the variable name everywhere it appears. If there are several, name each one in the same entry.</p>
       <h3>Claude Code</h3>
       <p>Keep the single quotes so the entry stores the variable name. To replace an existing entry, first run <code>claude mcp remove &lt;server&gt; -s &lt;scope&gt;</code> with the original scope.</p>
       <div class="snippet">
@@ -311,7 +325,7 @@ command = "node"
 args = ["&lt;path&gt;/dist/main.js"]
 env_vars = ["NAME"]</code></pre>
       </div>
-      <p>Include every token variable the server needs. When a new tool adds one, update the registration and start a new conversation.</p>
+      <p>Include every variable the server needs, for tokens and for local programs. When a new tool adds one, update the registration and start a new conversation.</p>
     </section>
 
     <section>
@@ -323,7 +337,7 @@ env_vars = ["NAME"]</code></pre>
       <h2 id="when-it-stops">Troubleshooting</h2>
       <dl class="decisions-list">
         <dt><code>NOT_CONFIGURED</code></dt>
-        <dd>The token is missing or unusable. Check the variable name in <code>ACCESS.md</code> and the <a href="#register">registration</a>. Start the agent where the variable is set. Other tools can still work.</dd>
+        <dd>The token, another variable or the local program is missing or unusable. Check the names in <code>ACCESS.md</code> and the <a href="#register">registration</a>. Start the agent where the variable is set. Other tools can still work.</dd>
         <dt>Sandbox blocks loopback</dt>
         <dd>The mock API listens on <code>127.0.0.1</code>. Allow the check to use that local address and rerun <code>npm run check</code>. Installing dependencies with <code>npm ci --ignore-scripts</code> needs network access.</dd>
         <dt>Claude Code asks for approval</dt>
@@ -340,7 +354,7 @@ env_vars = ["NAME"]</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Project">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.2.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.3.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Server template</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>

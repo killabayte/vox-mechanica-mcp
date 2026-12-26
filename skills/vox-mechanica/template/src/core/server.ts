@@ -1,13 +1,16 @@
 /**
  * The server: every tool with its checks around it, in this order. The input
- * schema, the rate limit, the allow list, the token, one request, the function
- * `run` of the tool, the output schema, no token in the result, and its size.
+ * schema, the rate limit, the allow list, the token, one request or one program,
+ * the function `run` of the tool, the output schema, no token in the result, and its size.
  */
 
 import { McpServer, fromJsonSchema } from '@modelcontextprotocol/server';
 import type { CallToolResult, JsonSchemaType, StandardSchemaWithJSON } from '@modelcontextprotocol/server';
 import type { z } from 'zod';
-import { addressFor, getJson, tokenHeader } from './http.js';
+import { runProgram } from './command.js';
+import type { Launch } from './command.js';
+import { get } from './http.js';
+import { isUsable, variablesOf } from './tool.js';
 import type { Tool } from './tool.js';
 
 export const RATE_LIMIT_CALLS = 60;
@@ -17,7 +20,7 @@ export const RATE_WINDOW_MS = 60_000;
 export const ERRORS = {
   INVALID_INPUT: 'Correct the arguments so that they fit the input schema.',
   NOT_ALLOWED: 'The owner has not allowed this input. Stop and say so.',
-  NOT_CONFIGURED: 'The token of this tool is missing or not usable. Ask the operator to set it.',
+  NOT_CONFIGURED: 'A token, a variable or a program that this tool needs is missing. Ask the operator to set it up.',
   RATE_LIMITED: 'Too many calls. Wait a minute before the next one.',
   UNAVAILABLE: 'The source does not establish the answer. Say so and do not guess.',
   SOURCE_ERROR: 'The source failed. Report it and do not guess.',
@@ -30,17 +33,17 @@ export interface ServerOptions {
   name: string;
   version: string;
   tools: readonly Tool[];
-  /** The value of an environment variable that a tool names for its token. */
-  token: (env: string) => string | undefined;
+  /** The value of an environment variable. Only the names in the tool files and in `command.ts` are asked for. */
+  variable: (name: string) => string | undefined;
   /** Milliseconds on a clock that does not go back. */
   now: () => number;
-  timeoutMs: number;
-  /** Where requests for an address go. Only the check sends them elsewhere, to its mock API. */
+  /** Where requests for an address go, and what is started for a program. Only the check changes them, to its mock. */
   baseUrl?: (reviewed: string) => string;
+  launch?: (reviewed: Launch) => Launch;
 }
 
 /** Returns the factory that a transport calls. The rate limit belongs to the process, not to one connection. */
-export function createServerFactory({ name, version, tools, token, now, timeoutMs, baseUrl = (reviewed) => reviewed }: ServerOptions): () => McpServer {
+export function createServerFactory({ name, version, tools, variable, now, baseUrl = (reviewed) => reviewed, launch = (reviewed) => reviewed }: ServerOptions): () => McpServer {
   const admit = rateLimiter(now);
 
   async function call(tool: Tool, input: Record<string, unknown>): Promise<CallToolResult> {
@@ -49,23 +52,26 @@ export function createServerFactory({ name, version, tools, token, now, timeoutM
       return failed('NOT_ALLOWED');
     }
     const { source } = tool;
-    const credential = tokenHeader(source, source.token === undefined ? undefined : token(source.token.env));
-    if (credential === undefined) return failed('NOT_CONFIGURED');
-    const address = addressFor(source, baseUrl(source.baseUrl), input);
-    if (address === undefined) return failed('INVALID_INPUT');
-
-    const headers = Object.fromEntries(Object.entries(source.headers ?? {}).map(([header, value]) => [header.toLowerCase(), value]));
-    const answer = await getJson(address, { ...headers, ...credential }, tool.limits.responseBytes, timeoutMs);
+    const secret = source.token === undefined ? undefined : variable(source.token.env);
+    const missing = variablesOf(source).find((name) => !isUsable(variable(name)));
+    if (missing !== undefined) {
+      note(tool, `the environment variable ${missing} is not set, or its value cannot be used`);
+      return failed('NOT_CONFIGURED');
+    }
+    const answer =
+      source.kind === 'command'
+        ? await runProgram(source, input, variable, tool.limits, launch)
+        : await get(source, baseUrl(source.baseUrl), input, secret, tool.limits);
     if ('failure' in answer) {
       note(tool, answer.detail);
-      return failed(answer.failure === 'NOT_FOUND' ? 'UNAVAILABLE' : answer.failure === 'TOO_LARGE' ? 'LIMIT_EXCEEDED' : 'SOURCE_ERROR');
+      return failed(answer.failure);
     }
 
     let value: unknown;
     try {
       value = tool.run(input, answer.body);
     } catch (error) {
-      // The message can quote the answer of the API, so only the kind of the error is noted.
+      // The message can quote the answer, so only the kind of the error is noted.
       note(tool, `run stopped with ${error instanceof Error ? error.constructor.name : 'an error'}`);
       return failed('TOOL_ERROR');
     }
@@ -76,9 +82,8 @@ export function createServerFactory({ name, version, tools, token, now, timeoutM
       return failed('TOOL_ERROR');
     }
     const text = JSON.stringify(result.data);
-    const secret = source.token === undefined ? undefined : token(source.token.env);
     if (secret !== undefined && text.includes(JSON.stringify(secret).slice(1, -1))) {
-      note(tool, 'the API repeated the token in a field of the result');
+      note(tool, 'the answer repeats the token in a field of the result');
       return failed('SOURCE_ERROR');
     }
     if (Buffer.byteLength(text, 'utf8') > tool.limits.resultBytes) return failed('LIMIT_EXCEEDED');

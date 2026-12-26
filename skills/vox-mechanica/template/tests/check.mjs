@@ -2,14 +2,15 @@
  * The check of the tools. Usage: `npm run check`.
  *
  * It starts the built server through the test entry point and calls every tool
- * with the MCP client of the SDK, against a mock API on the loopback address.
- * It needs no token and no network.
+ * with the MCP client of the SDK, against a mock API on the loopback address and
+ * a stand-in for local programs. It needs no token and no network, and it starts
+ * no program that a tool names.
  *
  * - The examples of a tool, `tests/tools/<name>.json`, say what must come back
  *   and which requests must be made. They are written from the agreed
  *   behaviour and not from the code. Nothing here works them out.
  * - What every tool must do is tried without examples: invalid inputs, a
- *   redirect, a failing, slow, oversized or unreadable answer, a missing token,
+ *   redirect, a failing, slow, oversized or unreadable answer, a missing variable,
  *   and the rate limit.
  * - `ACCESS.md` must be the card of the present definitions.
  *
@@ -32,6 +33,8 @@ import { REVISIONS } from './revisions.mjs';
 
 const EXAMPLES = new URL('./tools/', import.meta.url);
 const PLANTED = 'vox-canary-text';
+const STRAY = 'vox-canary-stray';
+const NO_PROGRAMS = process.platform === 'win32';
 /** Headers that the core or the connection adds to every request. The examples do not repeat them. */
 const EVERY_REQUEST = { 'user-agent': 'vox-mechanica-mcp', 'accept-encoding': 'gzip', connection: 'close' };
 
@@ -100,10 +103,20 @@ function resultDifferences(result, want) {
   return found;
 }
 
+/** How a start of a program differs: the program with every argument, and the variables that it got. */
+function startDifferences({ command, env }, wanted, index, token) {
+  const held = Object.entries(env).filter(([, value]) => value.includes('vox-canary')).map(([name]) => name);
+  return [
+    ...(isDeepStrictEqual(command, wanted) ? [] : [`start ${index + 1} is not ${JSON.stringify(wanted)}`]),
+    ...(isDeepStrictEqual(held, token === undefined ? [] : [token.env]) ? [] : [`start ${index + 1} got a variable that the tool does not name, or not its token`]),
+  ];
+}
+
 /** How the recorded requests differ from the expected ones: number, method, complete address and every header. */
-function requestDifferences(requests, wanted, headers) {
-  if (requests.length !== wanted.length) return [`${requests.length} request(s) instead of ${wanted.length}`];
+function requestDifferences(requests, wanted, headers, token) {
+  if (requests.length !== wanted.length) return [`${requests.length} request(s) or start(s) instead of ${wanted.length}`];
   return requests.flatMap((request, index) => {
+    if (request.command !== undefined) return startDifferences(request, wanted[index], index, token);
     const { host: _host, ...sent } = request.headers;
     const expected = Object.fromEntries(Object.entries({ accept: 'application/json', ...headers }).map(([name, value]) => [name.toLowerCase(), value.replace('<token>', FAKE_TOKEN)]));
     return [
@@ -120,12 +133,12 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
   const clockFile = join(directory, `clock-${revision}`);
   let time = 0;
 
-  async function withServer(tokens, use) {
+  async function withServer(setUp, use) {
     writeFileSync(clockFile, String(time));
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [fileURLToPath(new URL('./entry.mjs', import.meta.url))],
-      env: { VOX_TEST_PORT: String(mock.port), VOX_TEST_CLOCK: clockFile, VOX_TEST_TOKENS: tokens ? 'yes' : 'no' },
+      env: { VOX_TEST_PORT: String(mock.port), VOX_TEST_CLOCK: clockFile, VOX_TEST_SETUP: setUp ? 'yes' : 'no', VOX_TEST_STRAY: STRAY },
       stderr: 'pipe',
     });
     let output = '';
@@ -142,6 +155,8 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
 
   /** One call: the response of the mock, the input, and what must come of it. */
   async function call(client, tool, label, { response, input, requests, headers, ...want }) {
+    // On Windows no program starts, so what would start one has only this answer.
+    if (NO_PROGRAMS && tool.source.kind === 'command' && requests.length > 0) [requests, want] = [[], { sameMinute: want.sameMinute, error: 'NOT_CONFIGURED' }];
     // Every call has a minute of its own, so the rate limit does not take part here.
     if (want.sameMinute !== true) writeFileSync(clockFile, String((time += RATE_WINDOW_MS + 1)));
     mock.prepare(response ?? { status: 500 });
@@ -149,7 +164,7 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
     try {
       result = await client.callTool({ name: tool.name, arguments: input }, { timeout: 10_000 });
     } catch {}
-    const found = [...resultDifferences(result, want), ...requestDifferences(mock.requests, requests, headers)];
+    const found = [...resultDifferences(result, want), ...requestDifferences(mock.requests, requests, headers, tool.source.token)];
     if (JSON.stringify(result ?? '').includes('vox-canary')) found.push('the token or the text of a failed answer reached the agent');
     seen.calls++;
     seen.largest = Math.max(seen.largest, Buffer.byteLength(JSON.stringify(result ?? ''), 'utf8'));
@@ -172,17 +187,22 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
           await call(client, tool, `an input with ${label}`, { input: invalid, requests: [], headers, error: 'INVALID_INPUT' });
         }
         const cases = [
-          ['a redirect', like({ status: 302, headers: { location: '/https/elsewhere.example/' } }, { error: 'SOURCE_ERROR' })],
-          ['the answer 404', like({ status: 404, body: {} }, { error: 'UNAVAILABLE' })],
-          ['the answer 500', like({ status: 500, body: { message: PLANTED } }, { error: 'SOURCE_ERROR' })],
-          ['an answer that is not JSON', like({ text: PLANTED }, { error: 'SOURCE_ERROR' })],
+          ...(tool.source.kind === 'command'
+            ? [['a program that fails', like({ text: PLANTED, exit: [3, 4, 5, 6].find((code) => !tool.source.noAnswerCodes?.includes(code)) }, { error: 'SOURCE_ERROR' })]]
+            : [
+                ['a redirect', like({ status: 302, headers: { location: '/https/elsewhere.example/' } }, { error: 'SOURCE_ERROR' })],
+                ['the answer 404', like({ status: 404, body: {} }, { error: 'UNAVAILABLE' })],
+                ['the answer 500', like({ status: 500, body: { message: PLANTED } }, { error: 'SOURCE_ERROR' })],
+              ]),
+          ...(tool.source.format === 'text' ? [] : [['an answer that is not JSON', like({ text: PLANTED }, { error: 'SOURCE_ERROR' })]]),
           ['an answer that is too large', like({ text: ' '.repeat(tool.limits.responseBytes + 1) }, { error: 'LIMIT_EXCEEDED' })],
           ['no answer in time', like({ hang: true }, { error: 'SOURCE_ERROR' })],
         ];
         for (const [label, wanted] of cases) await call(client, tool, label, wanted);
       }
 
-      const [first] = tools;
+      // A request is quicker than a start of a program, and the limit is the same for both.
+      const first = tools.find((tool) => tool.source.kind === 'http-get') ?? tools[0];
       const { headers, examples } = examplesOf.get(first.name);
       const model = { ...examples.find((example) => example.result !== undefined), headers, sameMinute: true };
       time += RATE_WINDOW_MS + 1;
@@ -196,8 +216,8 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
       for (const tool of tools) {
         const { headers, examples } = examplesOf.get(tool.name);
         const model = examples.find((example) => example.result !== undefined);
-        const missing = tool.source.token !== undefined;
-        await call(client, tool, 'a start without any token', { ...model, headers, ...(missing ? { result: undefined, error: 'NOT_CONFIGURED', requests: [] } : {}) });
+        const missing = tool.source.token !== undefined || (tool.source.env ?? []).length > 0;
+        await call(client, tool, 'a start without any variable', { ...model, headers, ...(missing ? { result: undefined, error: 'NOT_CONFIGURED', requests: [] } : {}) });
       }
     });
   } finally {
@@ -243,6 +263,7 @@ async function main() {
   for (const text of general) console.log(`        - ${text}`);
   const total = general.length + [...problems.values()].flat().length;
   console.log(`\n${seen.calls} calls on protocol revisions ${REVISIONS.map(({ revision }) => revision).join(' and ')}. Largest complete result: ${seen.largest} bytes.`);
+  if (NO_PROGRAMS && tools.some((tool) => tool.source.kind === 'command')) console.log('Local programs need macOS or Linux: here the check only shows that such a tool starts nothing.');
   console.log(total === 0 ? 'The check passed.' : `The check failed: ${total} problem(s).`);
   return total === 0;
 }

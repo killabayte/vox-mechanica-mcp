@@ -4,9 +4,9 @@
  * access is visible as a difference of the card.
  */
 
-import { TIMEOUT_MS } from './http.js';
+import { PASSED_ON } from './command.js';
 import { RATE_LIMIT_CALLS, RATE_WINDOW_MS } from './server.js';
-import type { Tool } from './tool.js';
+import type { Command, HttpGet, Tool } from './tool.js';
 
 const size = (bytes: number): string => (bytes % 1024 === 0 ? `${bytes / 1024} KiB` : `${bytes} bytes`);
 const cell = (text: string): string => text.replaceAll('|', '\\|');
@@ -43,21 +43,39 @@ function fields(schema: Record<string, unknown>): string {
   return entries.map(([name, child]) => `\`${name}\`${required.includes(name) ? '' : ' (optional)'}: ${words(child)}`).join('; ');
 }
 
-function section(tool: Tool): string[] {
-  const { source } = tool;
+/** An argument as one would type it. Nothing is ever given to a shell: the quotes are for the reader. */
+const typed = (argument: string): string => (/^[A-Za-z0-9_./:=@%,+{}-]+$/.test(argument) ? argument : `'${argument.replaceAll("'", `'\\''`)}'`);
+
+function requestRows(source: HttpGet): [string, string][] {
   const query = Object.entries(source.query ?? {}).map(([key, value]) => `${key}=${value}`).join('&');
+  return [
+    ['Reads', `\`GET ${source.baseUrl}${source.path}${query === '' ? '' : `?${query}`}\``],
+    ...Object.entries(source.headers ?? {}).map(([header, value]): [string, string] => [`Header ${header}`, code(value)]),
+    ['Token', source.token === undefined ? 'None is sent' : `From \`${source.token.env}\` in the header \`${source.token.header ?? 'Authorization'}\`, sent only to this address`],
+  ];
+}
+
+function commandRows(source: Command): [string, string][] {
+  return [
+    ['Runs', code([source.program, ...source.args].map(typed).join(' '))],
+    ['In the folder', code(source.cwd ?? '/')],
+    ['Variables', `${['LC_ALL=C', ...PASSED_ON].map(code).join(', ')}${(source.env ?? []).length === 0 ? '' : `, and from the registration ${source.env!.map(code).join(', ')}`}`],
+    ['Token', source.token === undefined ? 'None is passed on' : `From \`${source.token.env}\`, passed on to this program`],
+  ];
+}
+
+function section(tool: Tool): string[] {
+  const { source, limits } = tool;
   const allowed =
     tool.allow === 'any'
       ? '**Any input that fits the schema**'
       : tool.allow.map((rule) => Object.entries(rule).map(([field, value]) => `\`${field}\` = \`${String(value)}\``).join(' and ')).join('<br>');
   const rows: [string, string][] = [
-    ['Reads', `\`GET ${source.baseUrl}${source.path}${query === '' ? '' : `?${query}`}\``],
-    ...Object.entries(source.headers ?? {}).map(([header, value]): [string, string] => [`Header ${header}`, code(value)]),
+    ...(source.kind === 'command' ? commandRows(source) : requestRows(source)),
     ['Allowed', allowed],
     ['Agent sends', fields(tool.inputJson)],
     ['Agent receives', fields(tool.outputJson)],
-    ['Token', source.token === undefined ? 'None is sent' : `From \`${source.token.env}\` in the header \`${source.token.header ?? 'Authorization'}\`, sent only to this address`],
-    ['Size limits', `Answer of the API ${size(tool.limits.responseBytes)}, result for the agent ${size(tool.limits.resultBytes)}`],
+    ['Limits', `${limits.timeoutMs / 1000} seconds, answer ${size(limits.responseBytes)}, result for the agent ${size(limits.resultBytes)}`],
   ];
   return [`## \`${tool.name}\``, '', tool.description, '', '| | |', '|---|---|', ...rows.map(([label, value]) => `| **${label}** | ${cell(value)} |`), ''];
 }
@@ -69,8 +87,11 @@ export function accessCard(server: string, tools: readonly Tool[]): string {
     '',
     'Built by `npm run card` from the files in `src/tools/`. Do not edit it by hand: the check compares it with a fresh build.',
     '',
-    `**For every tool.** Reading only. One HTTPS request for a call, no redirects and no retries, ${TIMEOUT_MS / 1000} seconds at most. ${RATE_LIMIT_CALLS} calls in ${RATE_WINDOW_MS / 1000} seconds for the whole server. An input that is not valid or not allowed causes no request. Only the fields under "Agent receives" leave the server. Everyone who starts the server gets this access.`,
+    `**For every tool.** One HTTPS GET or one start of a local program for a call, no redirects and no retries. ${RATE_LIMIT_CALLS} calls in ${RATE_WINDOW_MS / 1000} seconds for the whole server. An input that is not valid or not allowed causes neither. Only the fields under "Agent receives" leave the server. Everyone who starts the server gets this access.`,
     '',
+    ...(tools.some((tool) => tool.source.kind === 'command')
+      ? ['**Local programs** run with the rights of the person who starts the server. The core fixes which program starts and with which arguments. What the program then does, and which settings of yours it reads, is up to the program.', '']
+      : []),
     ...tools.flatMap(section),
   ].join('\n');
 }

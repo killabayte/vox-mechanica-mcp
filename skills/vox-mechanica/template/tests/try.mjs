@@ -1,12 +1,12 @@
 /**
  * One real call, without an agent: npm run try -- <tool> '<input as JSON>'
- * It starts the server as an agent does, with the tokens of this environment.
+ * It starts the server as an agent does, with the variables that the tool names.
  */
 
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { loadTools } from '../dist/core/tool.js';
+import { loadTools, variablesOf } from '../dist/core/tool.js';
 
 const [name, input = '{}'] = process.argv.slice(2);
 const tools = await loadTools(new URL('../dist/tools/', import.meta.url));
@@ -15,13 +15,13 @@ if (tool === undefined) {
   console.error(`Name one of the tools: ${tools.map((entry) => entry.name).join(', ')}.`);
   process.exit(1);
 }
-const variable = tool.source.token?.env;
+const names = variablesOf(tool.source).filter((variable) => process.env[variable] !== undefined);
 const client = new Client({ name: 'vox-try', version: '1.0.0' });
 await client.connect(
   new StdioClientTransport({
     command: process.execPath,
     args: [fileURLToPath(new URL('../dist/main.js', import.meta.url))],
-    env: variable !== undefined && process.env[variable] !== undefined ? { [variable]: process.env[variable] } : {},
+    env: Object.fromEntries(names.map((variable) => [variable, process.env[variable]])),
   }),
 );
 const result = await client.callTool({ name, arguments: JSON.parse(input) });
