@@ -89,7 +89,7 @@ The server speaks MCP over standard input and output, and its check runs on prot
 ## More
 
 - [The skill](skills/vox-mechanica/SKILL.md): the conversation and the rules it follows.
-- [Website](https://killabayte.github.io/vox-mechanica-mcp/) in three languages. It still describes the previous version, which built one server for Backstage. To change it, edit the same place in `site/`, `site/uk/` and `site/cis/`, and run `make publish-site` after the merge.
+- [Website](https://killabayte.github.io/vox-mechanica-mcp/) with the guide, in three languages. To change it, edit the same place in `site/`, `site/uk/` and `site/cis/`, and run `make publish-site` after the merge.
 - [History](docs/history/README.md): the previous design, its trials and the comparison with other tools.
 - [Issues](https://github.com/killabayte/vox-mechanica-mcp/issues).
 
