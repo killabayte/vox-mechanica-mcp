@@ -333,7 +333,7 @@ There is no separate approval system. If the code of the field selection or of t
 |---|---|
 | A shared HTTP server. OAuth and scopes will be considered when it is designed | A dynamic mode and "search plus execute" |
 | Inspector CLI, the official conformance tests | Running code written by the agent |
-| A second API, and the decision whether a model may be trusted with the field selection | An expression language in the contract |
+| Support for a second API. It was tried once, and the [record](SECOND-API.md) says what is shared and whether a model may be trusted with the field selection | An expression language in the contract |
 | Write operations | Our own hosting and policy engine |
 | Automatic generation of invalid inputs for every schema rule, and a check that the model chooses the tool | A classifier of hidden data |
 | Python, MCPB packages, integration with external policies | A required number of evaluation questions |
