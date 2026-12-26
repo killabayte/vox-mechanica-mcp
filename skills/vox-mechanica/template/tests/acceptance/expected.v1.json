@@ -70,6 +70,54 @@
       "apiRequestsInTotal": 0,
       "redirectTargetRequests": 0
     },
+    "invalid-missing-name": {
+      "steps": [
+        {
+          "result": {
+            "rejected": true
+          },
+          "requestsPerCall": []
+        }
+      ],
+      "apiRequestsInTotal": 0,
+      "redirectTargetRequests": 0
+    },
+    "invalid-not-text": {
+      "steps": [
+        {
+          "result": {
+            "rejected": true
+          },
+          "requestsPerCall": []
+        }
+      ],
+      "apiRequestsInTotal": 0,
+      "redirectTargetRequests": 0
+    },
+    "invalid-too-long": {
+      "steps": [
+        {
+          "result": {
+            "rejected": true
+          },
+          "requestsPerCall": []
+        }
+      ],
+      "apiRequestsInTotal": 0,
+      "redirectTargetRequests": 0
+    },
+    "invalid-path-syntax": {
+      "steps": [
+        {
+          "result": {
+            "rejected": true
+          },
+          "requestsPerCall": []
+        }
+      ],
+      "apiRequestsInTotal": 0,
+      "redirectTargetRequests": 0
+    },
     "owner-is-person": {
       "steps": [
         {
