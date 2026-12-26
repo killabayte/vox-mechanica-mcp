@@ -185,7 +185,7 @@ test ! -e .agents/skills/vox-mechanica &amp;&amp; cp -R vox-mechanica-mcp/skills
 npm run check</code></pre>
       </div>
       <p>You should see one <code>ok</code> per example, one for the card and one for the largest permitted result, followed by the counts and <code>The check passed.</code> If an example differs, the report names the example, protocol version, call and difference.</p>
-      <p>The report below is for both services. With <code>checkout</code> alone, expect access version 1. The check runs all 17 examples on two revisions of the MCP protocol, <code class="keep">2026-07-28</code> and <code class="keep">2025-11-25</code>. That makes 156 tool calls. Two more calls, one on each revision, measure the largest result the contract permits: a result with the longest permitted names. They are not among the 156: the report gives them a line of their own.</p>
+      <p>The report below is for both services. With <code>checkout</code> alone, expect access version 1. The check runs all 21 examples on two revisions of the MCP protocol, <code class="keep">2026-07-28</code> and <code class="keep">2025-11-25</code>. That makes 164 tool calls. Two more calls, one on each revision, measure the largest result the contract permits: a result with the longest permitted names. They are not among the 164: the report gives them a line of their own.</p>
       <details class="report">
         <summary>Full check report · access version 2 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <pre translate="no">ok      checkout-one-group
@@ -193,6 +193,10 @@ ok      ledger-one-group
 ok      billing-not-allowed
 ok      invalid-empty-name
 ok      invalid-extra-field
+ok      invalid-missing-name
+ok      invalid-not-text
+ok      invalid-too-long
+ok      invalid-path-syntax
 ok      owner-is-person
 ok      several-owners
 ok      no-owned-by-relation
@@ -209,9 +213,9 @@ ok      ACCESS.md
 ok      largest-permitted-result
 
 Access version 2: checkout, ledger.
-Examples: 17 of 17 agree on both revisions. Tool calls: 156 of 156. Results on stdout: 156.
-Revision 2026-07-28: 17 fresh starts, the revision on 17, the expected tool definition and cache hints on 17.
-Revision 2025-11-25: 17 fresh starts, the revision on 17, the expected tool definition and cache hints on 17.
+Examples: 21 of 21 agree on both revisions. Tool calls: 164 of 164. Results on stdout: 164.
+Revision 2026-07-28: 21 fresh starts, the revision on 21, the expected tool definition and cache hints on 21.
+Revision 2025-11-25: 21 fresh starts, the revision on 21, the expected tool definition and cache hints on 21.
 Tool definition: 951 bytes, limit 2048.
 Largest tool result in the examples: 293 bytes, limit 512, in checkout-one-group on 2026-07-28.
 Largest permitted tool result: 511 bytes on 2026-07-28, 378 bytes on 2025-11-25, limit 512.
@@ -230,14 +234,14 @@ The check passed.</pre>
         <summary>Full sensitivity report · access version 2 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <pre translate="no">ok      the ordinary check passes
         Access version 2.
-        Examples: 17 of 17 agree on both revisions. Tool calls: 156 of 156. Results on stdout: 156.
+        Examples: 21 of 21 agree on both revisions. Tool calls: 164 of 164. Results on stdout: 164.
 ok      an API request on a NOT_ALLOWED refusal: the check fails in billing-not-allowed
         step 1, call 1: 1 API request(s) instead of 0, on 2026-07-28 and on 2025-11-25
 ok      a hidden field of the API response as ownerTeam: the check fails in checkout-one-group, rate-limit
         "vox-canary-" appears on stdout, on 2026-07-28 and on 2025-11-25
 ok      the ordinary check passes again
         Access version 2.
-        Examples: 17 of 17 agree on both revisions. Tool calls: 156 of 156. Results on stdout: 156.
+        Examples: 21 of 21 agree on both revisions. Tool calls: 164 of 164. Results on stdout: 164.
 The check is sensitive to both violations.</pre>
       </details>
       <p>The <a href="how-it-works.html#check">check</a> shows behaviour on agreed examples. It is not a complete proof of security. It uses a mock API and fake token. No example covers the 5-second or 256 KiB limit.</p>
@@ -359,7 +363,7 @@ cmp "$project/ACCESS.md" examples/backstage-owner/ACCESS.md</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Project">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.1.4</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.1.5</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DESIGN.md">Design 0.5</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
