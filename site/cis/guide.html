@@ -66,7 +66,7 @@
 
 <div class="wrap guide-grid">
   <nav class="chapters" aria-label="В этом гайде">
-    <a href="#new-server">Новый сервер</a> <a class="sub" href="#install">Скопируйте скилл</a> <a class="sub" href="#ask">Запрос и решения</a> <a class="sub" href="#review">Просмотрите проект</a> <a class="sub" href="#reports">Проверьте сами</a> <a class="sub" href="#start">Сборка и запуск</a> <a href="#change-access">Изменение доступа</a> <a href="#without-an-agent">Без агента</a> <a href="#when-it-stops">Когда скилл останавливается</a>
+    <a href="#new-server">Новый сервер</a> <a class="sub" href="#install">Скопируйте скилл</a> <a class="sub" href="#ask">Запрос и решения</a> <a class="sub" href="#review">Просмотрите проект</a> <a class="sub" href="#reports">Проверьте сами</a> <a class="sub" href="#start">Сборка и запуск</a> <a class="sub" href="#register">Регистрация в агенте</a> <a href="#change-access">Изменение доступа</a> <a href="#without-an-agent">Без агента</a> <a href="#when-it-stops">Когда скилл останавливается</a>
   </nav>
   <div class="guide-body">
     <section>
@@ -240,7 +240,7 @@ The check is sensitive to both violations.</pre>
         <pre lang="en" tabindex="0" translate="no"><code data-source>npm ci --ignore-scripts
 npm run build</code></pre>
       </div>
-      <p>Передайте токен в переменной окружения процесса <code>BACKSTAGE_TOKEN</code> и запустите собранный сервер.</p>
+      <p>Команда ниже запускает собранный сервер. Сервер берёт токен из переменной окружения <code>BACKSTAGE_TOKEN</code>.</p>
       <div class="snippet">
         <div class="snippet-head">
           <span>Проект сервера</span>
@@ -248,8 +248,40 @@ npm run build</code></pre>
         </div>
         <pre lang="en" tabindex="0" translate="no"><code data-source>node dist/main.js</code></pre>
       </div>
-      <p>MCP-хост запускает сервер как дочерний процесс с этой командой и переменной. Сервер работает по MCP через стандартные потоки ввода и вывода (stdio). Запускайте <code>node</code> напрямую. Стандартный поток вывода несёт только протокол, а обёртка вроде npm-скрипта добавляет туда свои строки.</p>
+      <p>Держать сервер запущенным в терминале не нужно. MCP-хост сам запускает его как дочерний процесс. Команду запуска вы зарегистрируете на <a href="#register">шаге 8</a>. Сервер работает по MCP через стандартные потоки ввода и вывода (stdio). Запускайте <code>node</code> напрямую. Стандартный поток вывода несёт только протокол, а обёртка вроде npm-скрипта добавляет туда свои строки.</p>
       <p>Если запуск не удался, сервер пишет причину в стандартный поток ошибок и завершается с кодом 1. Проверьте, не в этом ли дело: нет токена, некорректный контракт или адрес без HTTPS. Ошибки запуска перечислены в <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md#when-the-server-does-not-start">README проекта</a>.</p>
+
+      <h3 id="register"><span class="step-index">8</span>Зарегистрируйте сервер в агенте</h3>
+      <p>Ваш агент — это MCP-хост. Зарегистрируйте команду один раз в пользовательских настройках агента. Тогда инструмент станет доступен в каждом проекте, который вы открываете с этим агентом.</p>
+      <div class="notice">
+        <strong>Укажите только имя переменной. Не записывайте значение токена.</strong>
+        <p>В обеих записях указано имя переменной <code>BACKSTAGE_TOKEN</code>. Её значение агент берёт из окружения, в котором вы его запускаете. Не передавайте значение через <code>-e</code> или <code>--env</code>. Агент сохранит его в файле конфигурации. Если ввести токен в командной строке, он может остаться и в истории команд. Регистрируйте сервер только в агенте, которому доверяете этот токен.</p>
+      </div>
+      <p>В обеих записях замените <code>/absolute/path/to/project</code> на папку проекта сервера. <code>payments-catalog</code> — имя, под которым агент показывает сервер.</p>
+      <h4>Claude Code</h4>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>Любая папка</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>claude mcp add-json --scope user payments-catalog '{"command":"node","args":["/absolute/path/to/project/dist/main.js"],"env":{"BACKSTAGE_TOKEN":"${BACKSTAGE_TOKEN}"}}'</code></pre>
+      </div>
+      <p>Одинарные кавычки оставляют <code>${BACKSTAGE_TOKEN}</code> текстом, поэтому в записи хранится имя, а не значение. Чтобы убрать регистрацию, выполните <code>claude mcp remove payments-catalog -s user</code>.</p>
+      <h4>Codex</h4>
+      <p>Эта версия <code>codex mcp add</code> не умеет записывать <code>env_vars</code> — список переменных, которые Codex передаёт серверу из своего окружения. Добавьте запись в <code>~/.codex/config.toml</code> вручную.</p>
+      <div class="snippet">
+        <div class="snippet-head">
+          <span>~/.codex/config.toml</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <pre lang="en" tabindex="0" translate="no"><code data-source>[mcp_servers.payments-catalog]
+command = "node"
+args = ["/absolute/path/to/project/dist/main.js"]
+env_vars = ["BACKSTAGE_TOKEN"]</code></pre>
+      </div>
+      <p>Чтобы убрать регистрацию, выполните <code>codex mcp remove payments-catalog</code>.</p>
+      <p>Сначала зарегистрируйте сервер. Затем запустите агента из окружения, где есть <code>BACKSTAGE_TOKEN</code>, и попросите его вызвать <code>get_service_owner</code> для <code>checkout</code>.</p>
+      <p>Проверено с Claude Code 2.1.358 и Codex CLI 0.167.0. Для каждого агента создали отдельную папку конфигурации и в ней проверили регистрацию и удаление записи. С каждым агентом провели один разговор без интерактивного сеанса в терминале. Инструмент вернул владельца <code>checkout</code> и <code>NOT_ALLOWED</code> для <code>billing</code>. Для этих разговоров параметры сервера передали агентам через командную строку, добавив одну переменную для тестового сертификата. Загружает ли агент сохранённую запись во время разговора, не проверяли. Подробности — в <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md#register-the-server-in-an-agent">README проекта</a>.</p>
     </section>
 
     <section>
@@ -312,7 +344,7 @@ cmp "$project/ACCESS.md" examples/backstage-owner/ACCESS.md</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проект">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скилл 0.1.2</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скилл 0.1.3</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DESIGN.md">Дизайн 0.5</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>

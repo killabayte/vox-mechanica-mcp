@@ -77,9 +77,49 @@ The server was built and run with Node.js 22.6.0 and npm 10.8.2 on macOS. No oth
    node dist/main.js
    ```
 
-- **The server speaks MCP over stdio.** An MCP host starts it as a child process with the command `node dist/main.js` and the variable `BACKSTAGE_TOKEN`. Start `node` directly: standard output carries only the protocol, and a wrapper such as an npm script writes its own lines there.
+- **The server speaks MCP over stdio.** An MCP host starts it as a child process with the command `node dist/main.js` and the variable `BACKSTAGE_TOKEN`: see [Register the server in an agent](#register-the-server-in-an-agent). Start `node` directly: standard output carries only the protocol, and a wrapper such as an npm script writes its own lines there.
 - **Use a dedicated read-only token** of the catalog. The server cannot verify what a token is allowed to do.
 - **Everyone who starts the server with this configuration gets the same access.** The server does not check who is asking.
+
+## Register the server in an agent
+
+An MCP host starts the server as a child process. You register the command once. You do not need to keep the server running in a terminal.
+
+The steps were tried with Claude Code 2.1.358 and Codex CLI 0.167.0, with Node.js 22.6.0 on macOS. No other host or version was tried.
+
+- **Give the variable name, never the token value.** Both entries hold only the name of the variable. The host reads the value from the environment in which you start it. Do not pass the value with `-e BACKSTAGE_TOKEN=...` or `--env BACKSTAGE_TOKEN=...`. The host saves it in its configuration file. A token typed into the command line can also remain in your shell history.
+- **Register first, supply the token afterwards.** Then start the host from an environment that holds `BACKSTAGE_TOKEN`.
+- **The registration is for your user.** The tool becomes available in every project that you open with the host, and the host starts the server with your token. Register the server only in a host that you trust with this token.
+- **Give the absolute path.** In both entries replace `/absolute/path/to/project` with the folder of this project. `payments-catalog` is the name under which the host lists the server. Start `node` directly, as the entries do.
+
+**Claude Code.** The single quotes keep `${BACKSTAGE_TOKEN}` as text, so that the entry stores the name and not the value:
+
+```sh
+claude mcp add-json --scope user payments-catalog '{"command":"node","args":["/absolute/path/to/project/dist/main.js"],"env":{"BACKSTAGE_TOKEN":"${BACKSTAGE_TOKEN}"}}'
+```
+
+To remove the registration:
+
+```sh
+claude mcp remove payments-catalog -s user
+```
+
+**Codex.** `codex mcp add` of this version cannot write `env_vars`, the list of variables that Codex passes to the server from its own environment. Add the entry to `~/.codex/config.toml` by hand:
+
+```toml
+[mcp_servers.payments-catalog]
+command = "node"
+args = ["/absolute/path/to/project/dist/main.js"]
+env_vars = ["BACKSTAGE_TOKEN"]
+```
+
+To remove the registration:
+
+```sh
+codex mcp remove payments-catalog
+```
+
+**What was tried, and what was not.** For each host, registration and removal were tried in an isolated configuration directory. Claude Code stored `${BACKSTAGE_TOKEN}` as text, and Codex read `env_vars` from the block. In one headless conversation with each host, `get_service_owner` returned the owning team of a permitted service after exactly one request to a local test catalog with the correct token. For a service outside the list it returned `NOT_ALLOWED` without a request. The token value appeared in no configuration file or recorded output. For these conversations the server settings were supplied on the command line, with one additional variable, `NODE_EXTRA_CA_CERTS`, for the test certificate authority. Loading the stored registration in a conversation was not tried.
 
 ## Check
 
