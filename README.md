@@ -96,7 +96,7 @@ These two lines are options, not a whole command. The demonstration ran without 
 - Everyone who starts the server with the same configuration gets the same rights. Different rights for different users are a task for a gateway in front of the server.
 - The check shows the behaviour on the agreed examples. It is not a complete proof of security.
 - The server runs with the rights of the user who starts it. Vox does not isolate malicious code, verify what the token is allowed to do or protect against a malicious host.
-- The first version supports one operation of one API. Portability to other APIs is still to be checked.
+- The first version supports one operation of one API. Another API needs code and checks of its own. A [trial with a second API](docs/SECOND-API.md) says what can be used again.
 - The check brings prepared examples for two lists of services, `checkout` alone and `checkout` with `ledger`, and for the base path `/api/catalog`. For another list or path the skill explains the limitation and stops.
 
 ## Documents
@@ -109,6 +109,7 @@ These two lines are options, not a whole command. The demonstration ran without 
 | [Project template](skills/vox-mechanica/template/README.md) | The server, its start, the check and the access card, as every made project has them |
 | [Demonstration](docs/DEMONSTRATION.md) | What the two conversations of the first scenario did in Claude Code and in Codex, what was checked independently and what the record does not show |
 | [Real Backstage](docs/BACKSTAGE.md) | What a locally installed Backstage answered to the unchanged server, how to repeat the run, what differs from the mock API and which limits were found |
+| [Second API](docs/SECOND-API.md) | What a trial with the GitHub REST API could use again, what had to be written, and what two models proposed for the field selection |
 | [Competitors](docs/COMPETITORS.md) | What is on the market, which features we take, and what we found about gRPC, context size and security |
 | [ADR-002](docs/ADR-002.md) | Why design 0.3 was cut down, which options were considered, and the decisions of 0.5 |
 

@@ -333,7 +333,7 @@ There is no separate approval system. If the code of the field selection or of t
 |---|---|
 | A shared HTTP server. OAuth and scopes will be considered when it is designed | A dynamic mode and "search plus execute" |
 | Inspector CLI, the official conformance tests | Running code written by the agent |
-| A second API, and the decision whether a model may be trusted with the field selection | An expression language in the contract |
+| Support for a second API. It was tried once, and the [record](SECOND-API.md) says what is shared and whether a model may be trusted with the field selection | An expression language in the contract |
 | Write operations | Our own hosting and policy engine |
 | Automatic generation of invalid inputs for every schema rule, and a check that the model chooses the tool | A classifier of hidden data |
 | Python, MCPB packages, integration with external policies | A required number of evaluation questions |
@@ -359,7 +359,7 @@ After that the work stops, and the owner decides whether going further is justif
 - The check runs against a mock API. The server was also run once against a real Backstage, version 1.58.0, installed locally with synthetic entities. The [record](BACKSTAGE.md) confirms the route, the authorization, the structure of an entity and the owner rule for that version, and nothing about another catalog.
 - `ownerTeam` names the target of an ownership relation. It does not establish that the group exists: the catalog writes the relation whether or not it holds such a group.
 - A group name can itself contain personal data. The server promises only which fields the values are taken from, what form they have and which examples were checked.
-- Success on one API confirms the approach for one case. Shared mechanisms will appear after a second, different API.
+- The [trial with a second API](SECOND-API.md) identified what the two operations share. No common implementation has been extracted.
 - The process runs with the user's operating-system rights. Vox does not isolate malicious code, verify token privileges or protect against a malicious host.
 - A valid group identifier can be misleading. Its format does not establish its meaning or truth.
 - The rate limit applies to one process and resets on restart.
