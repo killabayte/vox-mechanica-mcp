@@ -136,14 +136,19 @@ The command builds the server and runs [`tests/check.mjs`](tests/check.mjs). The
 4. It measures the tool definition and every result and compares the sizes with the limits of `tool.json`.
 5. It searches everything the server wrote to stdout and stderr for the markers of `canaries.json`. The fake token is one of them.
 6. It builds the access card from `access.json` and `api/operation.md` and compares it with the file `ACCESS.md` byte for byte. A missing or outdated card fails the check. The check never writes the card.
+7. It measures the largest result that a contract permits. No example reaches it, because the examples use the names of the project. The check starts the server once more on each revision with a temporary contract: `access.json` with the longest permitted server name, 32 characters, and with one allowed service of the longest permitted name, 63 characters. The mock returns a component of that name whose owner is one group of the longest permitted name, 63 characters. Everything that an example requires is required here too, and the result must keep the limit of `tool.json`. The temporary contract is written to a temporary directory. `access.json` and `ACCESS.md` are only read.
 
-The check prints one line for each example and one for the card, then the access version, one line of counts for each revision, the measured sizes and `The check passed.`, and ends with exit status 0. An example is `ok` only when it agrees on both revisions. After any difference the exit status is 1, and the report names the example, the revision, the call and what differs. The report does not repeat values that the server produced.
+The check prints one line for each example, one for the card and one for the largest permitted result, then the access version, one line of counts for each revision, the measured sizes and `The check passed.`, and ends with exit status 0. The counts of examples and of tool calls are those of the examples: the two calls of step 7 are not among them. An example is `ok` only when it agrees on both revisions. After any difference the exit status is 1, and the report names the example, the revision, the call and what differs. The report does not repeat values that the server produced.
 
 **The test entry point** [`tests/entry.mjs`](tests/entry.mjs) starts the same server code as `dist/main.js`, with three differences:
 
 - The address is `http://127.0.0.1` with the port of the mock API and the base path of `access.json`. Only this entry point permits HTTP.
 - The token is the fake one of the acceptance data. The entry point takes no address and no token from the environment.
 - The clock of the rate limit is set by the check, so the rate example does not wait a minute.
+
+For step 7 the check names its temporary contract in the variable `VOX_TEST_CONTRACT_FILE`. The entry point reads and validates it in place of `access.json`. The address, the token and the clock stay as above.
+
+**The two sizes of results.** `Largest tool result in the examples` is the largest result that an example produced. `Largest permitted tool result` is the result of step 7 on each revision. With SDK 2.6.0 and package version `0.1.0` it takes 511 bytes on revision 2026-07-28, one byte below the limit, and 378 bytes on revision 2025-11-25. On revision 2026-07-28 the version of `package.json` travels with every result, so a version that is two characters longer fails the check. When the line `largest-permitted-result` fails, review what changed in the package version, in the SDK or in the shape of a result. A shorter server name in `access.json` does not help, because step 7 always uses the longest permitted name. The limit stays as agreed.
 
 **One run covers one access version.** If `access.json` allows a set of services for which no expectations were prepared, the check fails before it starts a server. In both access versions the tool definition is compared with the same `tool.json`, so it is the same in both.
 
@@ -154,7 +159,7 @@ The check prints one line for each example and one for the card, then the access
 | Handshake | `server/discover`, whose answer lists the revision | `initialize`, whose answer gives the revision |
 | Cache hints of `tools/list` | `ttlMs` 0 and `cacheScope` `private` | None |
 | Added to a tool result | `resultType` and `_meta` with the server name and version | Nothing |
-| Size of the same result | Larger. The largest observed result is on this revision | Smaller |
+| Size of the same result | Larger, both in the examples and in step 7 | Smaller |
 
 Only the MCP client of the pinned SDK was tried, over stdio. The official conformance tests of MCP were not run.
 
@@ -177,7 +182,7 @@ A check that never fails shows nothing. This command plants two violations in th
 
 Each violation is planted in a fresh copy of the project in a temporary directory. One piece of the source is replaced there, the copy is built and checked, and the copy is removed. The source in this directory is only read.
 
-A run that ends with `The check is sensitive to both violations.` and exit status 0 means that the check passed on the unchanged server, ran to its end and failed on each planted violation in exactly the expected examples with the expected reason on each of the two revisions while the line of the access card stayed `ok`, and passed again in the same access version. A check that misses a violation, fails for the reason of the other one, or does not finish its report makes the command fail.
+A run that ends with `The check is sensitive to both violations.` and exit status 0 means that the check passed on the unchanged server, ran to its end and failed on each planted violation in exactly the expected examples with the expected reason on each of the two revisions while the lines of the access card and of the largest permitted result stayed `ok`, and passed again in the same access version. A check that misses a violation, fails for the reason of the other one, or does not finish its report makes the command fail.
 
 ## When the server does not start
 

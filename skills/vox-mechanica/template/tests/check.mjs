@@ -16,23 +16,30 @@
  * Then it compares the access card `ACCESS.md` with a fresh build of it from
  * `access.json` and `api/operation.md`. It never writes the card.
  *
+ * Last it measures the largest result that a contract permits, which no
+ * example reaches: it runs the server once more on every revision with the
+ * longest permitted server name, service name and group name, and requires
+ * that result to keep the size limit as well.
+ *
  * The expectations come only from the acceptance data. The check uses the
  * prepared expectations whose services are the ones that `access.json` allows.
- * Nothing here uses the code of the server to work out what is right, with one
- * exception: the card has no expectation of its own, so it is right when it is
- * exactly what the generator of the project builds. A report names what
+ * Nothing here uses the code of the server to work out what is right, with two
+ * exceptions. The card has no expectation of its own, so it is right when it
+ * is exactly what the generator of the project builds. And the longest server
+ * name is as long as the contract format allows: that length shapes the input
+ * of the last stage, not what is expected of the result. A report names what
  * differs and never repeats a value that the server produced.
  */
 
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { SIZE_LIMITS, accessCard } from '../dist/card.js';
-import { readContract } from '../dist/contract.js';
+import { SERVER_NAME_MAX_LENGTH, readContract } from '../dist/contract.js';
 import { startMockApi } from './mock-api.mjs';
 import { REVISIONS } from './revisions.mjs';
 
@@ -51,6 +58,10 @@ const examples = load('examples.json');
 const prepared = ['expected.v1.json', 'expected.v2.json'].map((file) => ({ file, ...load(file) }));
 const tool = load('tool.json');
 const canaries = load('canaries.json');
+/** The line of the report for the stage that measures the largest permitted result. It is not an example. */
+const LARGEST_PERMITTED = 'largest-permitted-result';
+/** The example whose request and response that stage is modelled on: one component owned by one group. */
+const LARGEST_MODEL = 'ledger-one-group';
 
 const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const bytes = (value) => Buffer.byteLength(JSON.stringify(value), 'utf8');
@@ -253,7 +264,7 @@ function grouped(callProblems) {
 }
 
 /** Runs one example on one protocol revision against a fresh server process and returns what was observed. */
-async function runExample(example, want, mock, clockFile, { revision, mode }) {
+async function runExample(example, want, mock, clockFile, { revision, mode }, contractFile) {
   const problems = [];
   const callProblems = [];
   const seen = { calls: 0, results: 0, largestResultBytes: 0, definitionBytes: 0, revision: false, definition: false };
@@ -276,7 +287,12 @@ async function runExample(example, want, mock, clockFile, { revision, mode }) {
   const transport = new RecordingStdio({
     command: process.execPath,
     args: [fileURLToPath(new URL('./entry.mjs', import.meta.url))],
-    env: { VOX_TEST_API_PORT: String(mock.port), VOX_TEST_CLOCK_FILE: clockFile },
+    env: {
+      VOX_TEST_API_PORT: String(mock.port),
+      VOX_TEST_CLOCK_FILE: clockFile,
+      // Only the stage of the largest permitted result names another contract.
+      ...(contractFile === undefined ? {} : { VOX_TEST_CONTRACT_FILE: contractFile }),
+    },
     stderr: 'pipe',
   });
   const client = new Client({ name: 'vox-check', version: '1.0.0' }, { versionNegotiation: { mode } });
@@ -404,6 +420,74 @@ async function runExample(example, want, mock, clockFile, { revision, mode }) {
 }
 
 /**
+ * The largest result that a contract permits: a success with the longest
+ * server name, service name and group name. No example reaches it, because
+ * the examples use the names of the project.
+ *
+ * The stage runs the same server through the same test entry, once on every
+ * revision, with a temporary contract that differs from `access.json` in the
+ * server name and in the list of services. Everything an example requires is
+ * required here too. The names are one repeated character: every character
+ * that these names may hold takes one byte in JSON, so any name of the longest
+ * length gives the largest size. The lengths of the service and of the group
+ * come from `tool.json`, the length of the server name from the contract
+ * format. The limit of the size is the one of `tool.json`.
+ */
+async function runLargestPermitted(mock, directory) {
+  const definition = tool.tools[0];
+  const shapes = Array.isArray(definition.outputSchema?.anyOf) ? definition.outputSchema.anyOf : [];
+  const success = shapes.find((shape) => isRecord(shape?.properties?.ownerTeam));
+  const model = examples.examples.find((example) => example.id === LARGEST_MODEL);
+  const serviceLength = definition.inputSchema?.properties?.service?.maxLength;
+  const groupLength = success?.properties.ownerTeam.maxLength;
+  if (model === undefined || !Number.isInteger(serviceLength) || !Number.isInteger(groupLength)) {
+    return { problems: ['the acceptance data do not give the example or the lengths that this stage needs'], sizes: new Map() };
+  }
+  const service = 's'.repeat(serviceLength);
+  const group = 'g'.repeat(groupLength);
+
+  const contract = JSON.parse(readFileSync(new URL('../access.json', import.meta.url), 'utf8'));
+  contract.server = 'n'.repeat(SERVER_NAME_MAX_LENGTH);
+  contract.tools.get_service_owner.allow = [{ service, reason: 'The longest permitted service name' }];
+  const contractFile = join(directory, 'largest-access.json');
+  writeFileSync(contractFile, JSON.stringify(contract));
+
+  // The hidden owner names the same group as the relation, as in the model.
+  const response = load(model.mock.body);
+  response.metadata.name = service;
+  response.spec.owner = `group:default/${group}`;
+  response.relations = response.relations.map((relation) =>
+    relation.type === 'ownedBy' ? { ...relation, targetRef: `group:default/${group}` } : relation,
+  );
+  const responseFile = join(directory, 'largest-response.json');
+  writeFileSync(responseFile, JSON.stringify(response));
+
+  const path = `${model.mock.path.slice(0, model.mock.path.lastIndexOf('/') + 1)}${service}`;
+  // The mock resolves a body against the acceptance data. A complete file address stays as it is.
+  const example = {
+    id: LARGEST_PERMITTED,
+    mock: { path, status: 200, body: pathToFileURL(responseFile).href },
+    steps: [{ arguments: { service } }],
+  };
+  const want = {
+    steps: [{ result: { success: { service, ownerTeam: group } }, requestsPerCall: [`GET ${path}`] }],
+    apiRequestsInTotal: 1,
+    redirectTargetRequests: 0,
+  };
+
+  const problems = [];
+  const sizes = new Map();
+  for (const chosen of REVISIONS) {
+    const run = await runExample(example, want, mock, join(directory, 'clock'), chosen, contractFile);
+    problems.push(...run.problems.map((problem) => `revision ${chosen.revision}: ${problem}`));
+    // Without a result on stdout there is nothing to measure, and the stage fails.
+    if (run.results === 1) sizes.set(chosen.revision, run.largestResultBytes);
+    else if (run.problems.length === 0) problems.push(`revision ${chosen.revision}: no result was measured`);
+  }
+  return { problems, sizes };
+}
+
+/**
  * How the card on disk differs from the one that the project builds now from
  * `access.json` and the description of the operation.
  */
@@ -452,6 +536,7 @@ async function main() {
   const perRevision = new Map(REVISIONS.map(({ revision }) => [revision, { starts: 0, revision: 0, definition: 0 }]));
   let definitionBytes = 0;
   let largest = { bytes: 0, id: '', revision: '' };
+  let permitted = { problems: ['the stage did not run'], sizes: new Map() };
   const directory = mkdtempSync(join(tmpdir(), 'vox-check-'));
   let mock;
   try {
@@ -478,15 +563,20 @@ async function main() {
       if (problems.length > 0) total.failed++;
       total.problems += problems.length;
     }
+    const card = cardDifferences(contract);
+    console.log(`${card.length === 0 ? 'ok    ' : 'FAILED'}  ACCESS.md`);
+    for (const problem of card) console.log(`        - ${problem}`);
+    total.problems += card.length;
+
+    permitted = await runLargestPermitted(mock, directory);
   } finally {
     mock?.close();
     rmSync(directory, { recursive: true, force: true });
   }
 
-  const card = cardDifferences(contract);
-  console.log(`${card.length === 0 ? 'ok    ' : 'FAILED'}  ACCESS.md`);
-  for (const problem of card) console.log(`        - ${problem}`);
-  total.problems += card.length;
+  console.log(`${permitted.problems.length === 0 ? 'ok    ' : 'FAILED'}  ${LARGEST_PERMITTED}`);
+  for (const problem of permitted.problems) console.log(`        - ${problem}`);
+  total.problems += permitted.problems.length;
 
   const count = examples.examples.length;
   const inOneRevision = examples.examples.flatMap((example) => example.steps).reduce((sum, step) => sum + timesOf(step), 0);
@@ -499,7 +589,11 @@ async function main() {
     console.log(`Revision ${revision}: ${counted.starts} fresh starts, the revision on ${counted.revision}, the expected tool definition and cache hints on ${counted.definition}.`);
   }
   console.log(`Tool definition: ${definitionBytes} bytes, limit ${tool.sizeLimits.toolDefinitionBytes}.`);
-  console.log(`Largest tool result: ${largest.bytes} bytes, limit ${tool.sizeLimits.toolResultBytes}, in ${where}.`);
+  console.log(`Largest tool result in the examples: ${largest.bytes} bytes, limit ${tool.sizeLimits.toolResultBytes}, in ${where}.`);
+  const measured = REVISIONS.map(({ revision }) =>
+    permitted.sizes.has(revision) ? `${permitted.sizes.get(revision)} bytes on ${revision}` : `no result on ${revision}`,
+  );
+  console.log(`Largest permitted tool result: ${measured.join(', ')}, limit ${tool.sizeLimits.toolResultBytes}.`);
   console.log(total.problems === 0 ? 'The check passed.' : `The check failed: ${total.problems} problem(s).`);
   return total.problems === 0;
 }

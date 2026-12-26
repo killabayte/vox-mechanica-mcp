@@ -4,6 +4,8 @@
  * A check that never fails shows nothing. This script plants two violations
  * in the server, one at a time, and requires the check to fail on each for
  * the reason of that violation. Before and after, the ordinary check must pass.
+ * Neither violation changes the access card or the size of the largest
+ * permitted result, so those two lines of the report must pass in every run.
  *
  * Usage:
  *
@@ -31,6 +33,8 @@ const project = fileURLToPath(new URL('..', import.meta.url));
 const COPIED = ['src', 'tests', 'api', 'access.json', 'ACCESS.md', 'package.json', 'tsconfig.json'];
 /** The line of the access card follows the lines of the examples in a report of the check. It is not an example. */
 const CARD = 'ACCESS.md';
+/** The line of the largest permitted result follows the line of the card. It is not an example either. */
+const LARGEST_PERMITTED = 'largest-permitted-result';
 const exampleIds = JSON.parse(
   readFileSync(new URL('./acceptance/examples.json', import.meta.url), 'utf8'),
 ).examples.map((example) => example.id);
@@ -80,9 +84,9 @@ function runNode(directory, args) {
 /**
  * Runs the check in a directory and reads its report: the access version, the
  * examples that failed with the reasons printed under them, the line of the
- * card, and the summary line. The report is complete when it has one line for
- * every example, in order, then the line of the card, and ends with the
- * verdict that fits the failures.
+ * card, the line of the largest permitted result, and the summary line. The
+ * report is complete when it has one line for every example, in order, then
+ * those two lines, and ends with the verdict that fits the failures.
  */
 function runCheck(directory) {
   const { status, stdout } = runNode(directory, ['tests/check.mjs']);
@@ -90,6 +94,7 @@ function runCheck(directory) {
   const reported = [];
   const failures = new Map();
   let cardAgrees = false;
+  let sizeAgrees = false;
   let reasons;
   for (const line of lines) {
     const named = /^(ok|FAILED)\s+(\S+)$/.exec(line);
@@ -99,6 +104,8 @@ function runCheck(directory) {
       reasons = undefined;
       if (named[2] === CARD) {
         cardAgrees = named[1] === 'ok';
+      } else if (named[2] === LARGEST_PERMITTED) {
+        sizeAgrees = named[1] === 'ok';
       } else if (named[1] === 'FAILED') {
         reasons = [];
         failures.set(named[2], reasons);
@@ -107,11 +114,13 @@ function runCheck(directory) {
       reasons.push(reason[1]);
     }
   }
-  const passed = failures.size === 0 && cardAgrees;
+  const passed = failures.size === 0 && cardAgrees && sizeAgrees;
   const verdict = passed ? /^The check passed\.$/ : /^The check failed: [0-9]+ problem\(s\)\.$/;
-  const complete = reported.join('\n') === [...exampleIds, CARD].join('\n') && verdict.test(lines.at(-1) ?? '');
+  const complete =
+    reported.join('\n') === [...exampleIds, CARD, LARGEST_PERMITTED].join('\n') && verdict.test(lines.at(-1) ?? '');
   const version = lines.map((line) => /^Access version ([0-9]+): /.exec(line)?.[1]).find((found) => found !== undefined);
-  return { status, failures, cardAgrees, complete, version, summary: lines.find((line) => line.startsWith('Examples: ')) };
+  const summary = lines.find((line) => line.startsWith('Examples: '));
+  return { status, failures, cardAgrees, sizeAgrees, complete, version, summary };
 }
 
 /**
@@ -126,6 +135,7 @@ function ordinaryCheck(first) {
   if (!check.complete) wrong.push('the report of the check is not complete');
   if (check.failures.size > 0) wrong.push(`the check failed in ${[...check.failures.keys()].join(', ')}`);
   if (check.complete && !check.cardAgrees) wrong.push(`the check failed on ${CARD}`);
+  if (check.complete && !check.sizeAgrees) wrong.push(`the check failed on ${LARGEST_PERMITTED}`);
   if (check.version === undefined) {
     wrong.push('the check did not name an access version');
   } else if (first !== undefined && check.version !== first.version) {
@@ -166,6 +176,9 @@ function plantedCheck(violation, examples, version) {
     if (!check.complete) wrong.push('the report of the check is not complete');
     if (check.version !== version) wrong.push(`the check did not name the access version ${version}`);
     if (check.complete && !check.cardAgrees) wrong.push(`the check failed on ${CARD}, which the violation does not change`);
+    if (check.complete && !check.sizeAgrees) {
+      wrong.push(`the check failed on ${LARGEST_PERMITTED}, which the violation does not change`);
+    }
     const failed = [...check.failures.keys()].sort().join(', ');
     if (failed !== [...examples].sort().join(', ')) {
       wrong.push(`the check failed in ${failed || 'no example'}, not in exactly ${examples.join(', ')}`);
