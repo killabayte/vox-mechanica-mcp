@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Як це працює — Vox Mechanica MCP</title>
-  <meta name="description" content="Пройдіть шлях скіла від інтерв’ю до автономного сервера. Простежте один виклик до Backstage, подивіться, як перевірка ловить два порушення, і перегляньте зміну доступу.">
+  <meta name="description" content="Простежте шлях однієї задачі від розмови до самостійного сервера: коли ядро відхиляє виклик, що означають вісім помилок і як працює локальна перевірка.">
   <link rel="icon" type="image/svg+xml" href="../icon.svg">
   <link rel="alternate" hreflang="en" href="../how-it-works.html">
   <link rel="alternate" hreflang="uk" href="../uk/how-it-works.html">
@@ -35,37 +35,35 @@
   <div class="wrap title-block">
     <div>
       <h1>Як це працює</h1>
-      <p class="intro">Vox Mechanica — це скіл для Claude Code і Codex. Він готує MCP-сервер, тобто програму, яка дає агентові інструмент. Тут інструмент дізнається, яка команда володіє сервісом у Backstage.</p>
+      <p class="intro">Claude Code або Codex створює ваш сервер за допомогою скіла. Готовий сервер відповідає на виклики інструментів самостійно.</p>
     </div>
     <nav class="contents" aria-label="На цій сторінці">
-      <a href="#prepare"><span class="num">01</span>Підготовка і робота <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
+      <a href="#prepare"><span class="num">01</span>Від розмови до сервера <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
       <a href="#call"><span class="num">02</span>Шлях одного виклику <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
       <a href="#check"><span class="num">03</span>Що робить перевірка <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
-      <a href="#change"><span class="num">04</span>Зміна доступу <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
     </nav>
   </div>
 </div>
 
 <section class="section wrap diagram" id="prepare">
-    <div class="fig-head">
-      <span class="fig-no" aria-hidden="true">01</span>
-      <div>
-        <h2>Де закінчується робота моделі</h2>
-        <p class="intro">Модель допомагає вам підготувати або змінити проєкт. Після вашого рев’ю сервер працює сам. Клієнт спілкується з ним через стандартні потоки введення й виведення (stdio).</p>
-      </div>
+  <div class="fig-head">
+    <span class="fig-no" aria-hidden="true">01</span>
+    <div>
+      <h2>Від розмови до сервера</h2>
+      <p class="intro">Ви погоджуєте доступ, перш ніж агент щось створить. Окремо ви вирішуєте, чи може він випробувати інструмент і зареєструвати сервер.</p>
     </div>
+  </div>
   <figure>
     <div class="lifecycle">
       <div class="prepare">
-        <h3>Підготовка з моделлю</h3>
+        <h3>Створення зі скілом</h3>
         <ol class="prep-flow">
-          <li><strong>Ваша задача й документація API</strong></li>
-          <li><strong>Ваше інтерв’ю зі скілом</strong><span>Що агентові дозволено бачити?</span></li>
-          <li><strong>Один контракт · <code>access.json</code></strong></li>
-          <li><strong>Проєкт із шаблону</strong>
-            <div class="outputs"><span>Картка доступу</span><span>Перевірка</span></div>
+          <li><strong>Опишіть, що треба дізнаватися</strong><span>Дайте документацію API.</span></li>
+          <li><strong>Перегляньте таблицю доступу</strong><span>Що може читати інструмент? Що може бачити агент?</span></li>
+          <li><strong>Дозвольте створення</strong><span>Агент спочатку пише приклади, потім інструмент.</span>
+            <div class="outputs"><span>ACCESS.md</span><span>Локальна перевірка</span></div>
           </li>
-          <li><strong>Ваше рев’ю</strong><span>Ви схвалюєте проєкт.</span></li>
+          <li><strong>Дозвольте один справжній виклик і реєстрацію</strong><span>Для цієї теки або для всіх тек.</span></li>
         </ol>
       </div>
       <div class="handoff"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></div>
@@ -78,7 +76,8 @@
   <path d="M22 34h100M32 26h1m6 0h1m6 0h1"/>
   <path d="M53 51l-9 8 9 8m38-16 9 8-9 8M77 46l-10 26" stroke="#263fe4" stroke-width="4"/>
 </svg>
-          <strong>MCP-клієнт</strong> <span class="channel">Запускає сервер через stdio</span>
+          <strong>Нова розмова</strong>
+          <span class="channel">Ваш агент викликає інструмент через MCP</span>
           <svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
   <path d="m34 31 38-20 52 24v45L86 99 34 75z" fill="#8597ff"/>
   <path d="m34 31 38-20 52 24-38 19z" fill="#f3f5ff"/>
@@ -86,51 +85,65 @@
   <path d="m34 52 52 24 38-19M86 54v45M48 44l19 9M48 66l19 9"/>
   <path d="m98 60 14-7m-14 29 14-7" stroke="#efff57" stroke-width="4"/>
 </svg>
-          <strong>Автономний сервер</strong> <code>get_service_owner</code>
+          <strong>Ваш сервер</strong>
+          <code>kubernetes_support</code>
         </div>
-        <p>У сервері немає ні моделі, ні скіла.</p>
+        <p>Серверу не потрібні ні скіл, ні модель.</p>
       </div>
     </div>
     <figcaption>
       <details class="transcript">
-  <summary>Прочитати діаграму як текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-  <div class="prose"><p>Дайте скілу задачу й документацію API. Разом із моделлю він розпитує про доступ і записує ваші рішення в <code>access.json</code>. Він копіює шаблон, збирає картку доступу й запускає перевірку. Ви переглядаєте проєкт, контракт, картку й результати перевірки.</p><p>Після схвалення MCP-клієнт запускає автономний сервер на TypeScript через stdio. Сервер надає <code>get_service_owner</code> без моделі й без скіла.</p></div>
-</details>
+        <summary>Прочитати діаграму як текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="prose">
+          <p>Ви описуєте задачу й даєте документацію API. Агент показує, що інструмент може читати і що він поверне. Після вашої згоди агент бере шаблон, пише приклади та інструмент, створює <code>ACCESS.md</code> і запускає перевірку.</p>
+          <p>Ви вирішуєте, чи дозволити один справжній виклик і реєстрацію для цієї теки або для всіх тек. У новій розмові агент запускає ваш сервер і викликає інструмент, наприклад <code>kubernetes_support</code>. Сервер обмінюється повідомленнями за протоколом MCP через стандартні потоки введення й виведення. Він працює без моделі й без скіла.</p>
+        </div>
+      </details>
     </figcaption>
   </figure>
 </section>
 
 <section class="section wrap diagram" id="call">
-    <div class="fig-head">
-      <span class="fig-no" aria-hidden="true">02</span>
-      <div>
-        <h2>Шлях одного виклику</h2>
-        <p class="intro">У списку дозволених перелічено сервіси, про які агент може запитувати. Сервер перевіряє вхідні дані, частоту викликів і назву сервісу, перш ніж звертатися до Backstage.</p>
-      </div>
+  <div class="fig-head">
+    <span class="fig-no" aria-hidden="true">02</span>
+    <div>
+      <h2>Шлях одного виклику</h2>
+      <p class="intro">Кожен інструмент проходить <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/src/core/server.ts">ті самі перевірки</a>. Простежте за запитом про Kubernetes: де виклик може зупинитися і яку помилку отримає агент.</p>
     </div>
+  </div>
   <figure>
     <div class="call-map">
       <div class="decisions">
-        <h3 class="count"><span>0</span> Без запиту до каталогу</h3>
-        <p class="call-in"><code>get_service_owner</code></p>
+        <h3 class="count"><span>0</span> До будь-якого запиту</h3>
+        <p class="call-in"><code>kubernetes_support</code> · <code>{"version":"1.33"}</code></p>
         <div class="junction">
-          <div class="question"><span class="node">1</span><strong>Вхідні дані коректні?</strong><p>Лише <code>service</code>. Від 1 до 63 малих латинських літер, цифр або дефісів. Дефіс не може стояти на початку чи в кінці.</p></div>
-          <div class="branch"><span>Ні</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject">Відхилити некоректні дані</span></div>
+          <div class="question"><span class="node">1</span><strong>Чи відповідає ввід правилам інструмента?</strong><p>Цей інструмент приймає лише версію на зразок <code>1.33</code>. Жодних додаткових полів.</p></div>
+          <div class="branch"><span>Ні</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>INVALID_INPUT</code></span></div>
           <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Так</div>
         </div>
         <div class="junction">
-          <div class="question"><span class="node">2</span><strong>У межах ліміту частоти?</strong><p>Кожен процес приймає до 60 коректних викликів за будь-які 60 секунд. Виклик, якому відмовлено на наступному кроці, теж рахується.</p></div>
+          <div class="question"><span class="node">2</span><strong>Чи дозволяє ліміт ще один виклик?</strong><p>Усі інструменти в одному процесі сервера мають спільний ліміт — 60 викликів за 60 секунд.</p></div>
           <div class="branch"><span>Ні</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>RATE_LIMITED</code></span></div>
           <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Так</div>
         </div>
         <div class="junction">
-          <div class="question"><span class="node">3</span><strong>Сервіс є у списку дозволених?</strong><p>Точна назва має бути в <code>access.json</code>.</p></div>
+          <div class="question"><span class="node">3</span><strong>Чи дозволено цей ввід?</strong><p>Інструмент перелічує дозволений ввід або приймає будь-який правильний. Тут підходить будь-яка правильна версія.</p></div>
           <div class="branch"><span>Ні</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>NOT_ALLOWED</code></span></div>
+          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Так</div>
+        </div>
+        <div class="junction">
+          <div class="question"><span class="node">4</span><strong>Чи є потрібний токен?</strong><p>Якщо токена немає або він непридатний, виклик зупиняється. Цьому відкритому API токен не потрібен.</p></div>
+          <div class="branch"><span>Ні</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>NOT_CONFIGURED</code></span></div>
+          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Так</div>
+        </div>
+        <div class="junction">
+          <div class="question"><span class="node">5</span><strong>Чи може ядро скласти адресу?</strong><p>Кожне значення має стати на своє місце в URL і не змінити шлях.</p></div>
+          <div class="branch"><span>Ні</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>INVALID_INPUT</code></span></div>
           <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Так</div>
         </div>
       </div>
       <div class="crossing">
-        <div class="count"><span>1</span> Один HTTPS GET до Backstage</div>
+        <div class="count"><span>1</span> Один HTTPS GET</div>
         <svg class="portal" viewBox="0 -10 220 181" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <g stroke="#122071" stroke-width="2.2" stroke-linejoin="round">
             <path d="M92 124 3 80v-8l89-18 33 17v8z" fill="#899bff"/>
@@ -148,52 +161,54 @@
           </g>
         </svg>
         <div>
-          <code class="path">GET {baseUrl}/<wbr>entities/<wbr><span class="segment">by-name/</span><wbr>component/<wbr>default/<wbr>{service}</code>
-          <p>Надіслати <code>BACKSTAGE_TOKEN</code> лише на перевірену адресу. Без повторів і перенаправлень. Зупинитися після 5 секунд або 256 KiB розкодованих даних.</p>
+          <code>https://endoflife.date/api/v1<wbr>/products/<wbr>kubernetes/<wbr>releases/<wbr>{version}</code>
+          <p>Ядро надсилає токен лише на вказану адресу. Воно чекає до 5 секунд. Без переспрямувань і повторів.</p>
         </div>
       </div>
       <div class="decisions after">
-        <h3 class="count">Після однієї спроби</h3>
-        <div class="junction">
-          <div class="question"><span class="node">4</span><strong>Придатна відповідь або 404?</strong><p>Зупинитися в разі помилки з’єднання, перенаправлення, перевищення ліміту часу чи розміру, відповіді, яку не вдається прочитати, або будь-якої помилки HTTP, крім 404.</p></div>
-          <div class="branch"><span>Ні</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>SOURCE_UNAVAILABLE</code></span></div>
-          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Так</div>
-        </div>
-        <div class="junction">
-          <div class="question"><span class="node">5</span><strong>Чи відповідає сутність запиту? Чи коректне посилання на власника?</strong><p>Відповідь 404 цей крок не проходить. Сутність має бути саме тим запитаним <code>Component</code> у <code>default</code>. Вона повинна мати рівно один зв’язок <code>ownedBy</code> — з групою в <code>default</code>, яка має коректне для Backstage ім’я. Людина ніколи не підходить.</p></div>
-          <div class="branch"><span>Ні</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>OWNER_UNAVAILABLE</code></span></div>
-          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Так</div>
-        </div>
+        <h3 class="count">Що повертається?</h3>
+        <p class="call-in">Функція <code>run</code> інструмента вибирає поля з JSON. Ядро перевіряє результат, перш ніж його отримає агент.</p>
       </div>
-      <div class="success"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> <strong>Повернути лише</strong> <span><code>service</code> і <code>ownerTeam</code></span></div>
+      <dl class="compare">
+        <dt><code>UNAVAILABLE</code></dt>
+        <dd>API відповів 404 або дані не дають відповіді на запитання. Наприклад, версія не збігається.</dd>
+        <dt><code>SOURCE_ERROR</code></dt>
+        <dd>Запит не вдався, тривав надто довго або повернув нечитабельний JSON. Ядро також відхиляє результат, який повторює токен.</dd>
+        <dt><code>LIMIT_EXCEEDED</code></dt>
+        <dd>Відповідь або результат завеликі. Типові межі: 256 KiB від API і 4 KiB для агента.</dd>
+        <dt><code>TOOL_ERROR</code></dt>
+        <dd>Функція <code>run</code> інструмента зламалася або повернула дані поза правилами виводу.</dd>
+      </dl>
+      <div class="success"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> <strong>У разі успіху повертаються лише</strong> <span><code>version</code>, <code>supported</code> і <code>until</code></span></div>
     </div>
     <figcaption>
       <details class="transcript">
-  <summary>Прочитати діаграму як текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-  <div class="prose"><p>Єдиний аргумент — <code>service</code>: від 1 до 63 малих латинських літер, цифр або дефісів, без дефіса на початку чи в кінці. Некоректні вхідні дані отримують помилку валідації. Кожен процес приймає щонайбільше 60 коректних викликів за будь-які 60 секунд. Наступні виклики отримують <code>RATE_LIMITED</code>. Потім сервер шукає точний збіг у списку дозволених. Назва, якої там немає, отримує <code>NOT_ALLOWED</code> і зараховується до ліміту. Жодна з цих відмов не надсилає запиту.</p><p>Для виклику, який пройшов усі три перевірки, сервер робить одну спробу HTTPS-запиту <code class="path">GET {baseUrl}/<wbr>entities/<wbr><span class="segment">by-name/</span><wbr>component/<wbr>default/<wbr>{service}</code>. Токен із <code>BACKSTAGE_TOKEN</code> він надсилає лише на перевірену адресу. Він не йде за перенаправленнями й нічого не повторює.</p><p>Помилка з’єднання, перенаправлення, відповідь, яку сервер не може обробити, понад 5 секунд очікування, понад 256 KiB розкодованих даних або помилка HTTP, відмінна від 404, дають <code>SOURCE_UNAVAILABLE</code>. З’єднання може обірватися ще до того, як каталог отримає запит.</p><p>Відповідь 404 дає <code>OWNER_UNAVAILABLE</code>. Те саме дає будь-яке порушення правила власника. Сутність має бути саме тим компонентом у <code>default</code> і мати рівно один зв’язок <code>ownedBy</code>. Його ціль — група в <code>default</code> з коректним іменем. Людина пройти не може. У разі успіху є лише поля <code>service</code> і <code>ownerTeam</code>.</p></div>
-</details>
+        <summary>Прочитати діаграму як текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="prose">
+          <p>Агент викликає <code>kubernetes_support</code> для версії <code>1.33</code>. Неправильний ввід отримує <code>INVALID_INPUT</code>. Сервер дозволяє 60 викликів за 60 секунд на всі інструменти. Наступні отримують <code>RATE_LIMITED</code>. Значення поза списком дозволених отримує <code>NOT_ALLOWED</code>. Цей інструмент дозволяє кожну правильну версію.</p>
+          <p>Якщо потрібного токена немає або він непридатний, агент отримує <code>NOT_CONFIGURED</code>. Цьому запиту токен не потрібен. Ввід, який не можна безпечно вставити в URL, дає <code>INVALID_INPUT</code>. Усі ці відмови стаються до будь-якого запиту.</p>
+          <p>Ядро робить один HTTPS GET на адресу випуску Kubernetes на endoflife.date. Токен, якщо він є, надсилається лише на вказану адресу. Граничний час — 5 секунд, без переспрямувань і повторів. 404 або дані, які не дають відповіді, повертають <code>UNAVAILABLE</code>. Невдалий запит, нечитабельний JSON або результат, який повторює токен, повертає <code>SOURCE_ERROR</code>.</p>
+          <p>Інструмент вибирає поля з JSON. Якщо він ламається або порушує свої правила виводу, агент отримує <code>TOOL_ERROR</code>. Відповідь або результат понад межу розміру дає <code>LIMIT_EXCEEDED</code>. Типово ядро приймає до 256 KiB від API і повертає до 4 KiB. У разі успіху агент отримує лише <code>version</code>, <code>supported</code> і <code>until</code>.</p>
+        </div>
+      </details>
     </figcaption>
   </figure>
-  <div class="notes">
-    <div><h3>Правило власника</h3><p>Ціль має починатися з <code>group:default/</code>. Ім’я має від 1 до 63 символів. Воно складається з послідовностей латинських літер і цифр. Сусідні послідовності розділяє рівно одна крапка, підкреслення або дефіс. Ім’я починається й закінчується літерою або цифрою. Каталог записує посилання малими літерами. Сервер не перевіряє ні існування групи, ні того, чи є в її імені персональні дані.</p></div>
-    <div><h3>Що не потрапляє у відповідь</h3><p>Якщо правило власника не виконано, жодна частина сутності не повертається. Сервер ніколи не копіює повідомлення API в результат, помилку чи журнал. Через помилку з’єднання запит може й не дійти до каталогу.</p><a class="text-link" href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/template/api/operation.md">Читати опис операції <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
-  </div>
 </section>
 
 <section class="section wrap diagram" id="check">
-    <div class="fig-head">
-      <span class="fig-no" aria-hidden="true">03</span>
-      <div>
-        <h2>Що робить перевірка</h2>
-        <p class="intro">Замість Backstage працює mock API. Він повертає підготовлені відповіді на локальній loopback-адресі. Перевірка запускає кожен приклад на двох ревізіях протоколу MCP: <code class="keep">2026-07-28</code> і <code class="keep">2025-11-25</code>.</p>
-      </div>
+  <div class="fig-head">
+    <span class="fig-no" aria-hidden="true">03</span>
+    <div>
+      <h2>Що робить перевірка</h2>
+      <p class="intro"><code>npm run check</code> збирає сервер і випробовує його на підготовлених відповідях на вашому комп’ютері. Справжній токен і зовнішнє з’єднання не потрібні.</p>
     </div>
+  </div>
   <figure>
     <div class="lab">
       <div class="runs">
-        <div><strong>21 приклад</strong><span><code>npm run check</code> запускає новий сервер для кожного прикладу на кожній ревізії.</span></div>
-        <div class="revision"><code class="keep">2026-07-28</code><span>21 запуск</span></div>
-        <div class="revision"><code class="keep">2025-11-25</code><span>21 запуск</span></div>
+        <div><strong>Кожен інструмент</strong><span>Кожен приклад виконується на обох ревізіях MCP.</span></div>
+        <div class="revision"><code class="keep">2026-07-28</code></div>
+        <div class="revision"><code class="keep">2025-11-25</code></div>
       </div>
       <div class="bench">
         <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
@@ -201,7 +216,7 @@
   <rect x="22" y="18" width="100" height="67" rx="6" fill="#f3f5ff"/>
   <path d="M22 34h100M32 26h1m6 0h1m6 0h1"/>
   <path d="M53 51l-9 8 9 8m38-16 9 8-9 8M77 46l-10 26" stroke="#263fe4" stroke-width="4"/>
-</svg><strong>Справжній MCP-клієнт</strong><span>Викликає інструмент через SDK</span></div>
+</svg><strong>MCP-клієнт</strong><span>Випробовує кожен інструмент</span></div>
         <div class="pair">Виклик <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20l-5-5m5 11H2l5 5"/></svg> Результат</div>
         <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
   <path d="m34 31 38-20 52 24v45L86 99 34 75z" fill="#8597ff"/>
@@ -209,91 +224,55 @@
   <path d="m86 54 38-19v45L86 99z" fill="#263fe4"/>
   <path d="m34 52 52 24 38-19M86 54v45M48 44l19 9M48 66l19 9"/>
   <path d="m98 60 14-7m-14 29 14-7" stroke="#efff57" stroke-width="4"/>
-</svg><strong>Зібраний сервер</strong><span>Використовує фальшивий токен</span></div>
+</svg><strong>Зібраний сервер</strong><span>Бере тестовий токен, якщо він потрібен</span></div>
         <div class="pair">Запит <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20l-5-5m5 11H2l5 5"/></svg> Відповідь</div>
         <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
   <path d="M32 31v45c0 25 86 25 86 0V31" fill="#8497ff"/>
   <path d="M32 31v23c0 23 86 23 86 0V31" fill="#efff57"/>
   <ellipse cx="75" cy="31" rx="43" ry="17" fill="#f3f5ff"/>
   <path d="M47 54l2 1m7 1 2 1M47 77l2 1m7 1 2 1" stroke-width="3"/>
-</svg><strong>Mock API</strong><span>Записує кожен запит<br>Loopback · <code>127.0.0.1</code></span></div>
+</svg><strong>Імітація API</strong><span>Записує запити на <code>127.0.0.1</code></span></div>
       </div>
       <dl class="compare">
-        <dt>Порівняти</dt><dd>Визначення інструмента, кожен результат і кожен записаний запит — з очікуваннями, які написано до появи сервера. Скіл їх ніколи не змінює.</dd>
-        <dt>Виміряти</dt><dd>Не більше 2048 байтів для визначення і 512 байтів для кожного результату.</dd>
-        <dt>Знайти витоки</dt><dd>Канарковий маркер — це значення, підкладене в приховане поле, щоб виявити витік. Фальшивий токен — теж маркер. Жоден із них не має з’явитися ні в <code>stdout</code>, ні в <code>stderr</code>.</dd>
-        <dt>Зібрати знову</dt><dd>Порівняти щойно зібрану картку з <code>ACCESS.md</code> байт у байт.</dd>
+        <dt>Запити</dt>
+        <dd>Порівнює кількість, метод, адресу й заголовки. Відхилений ввід не має спричинити жодного запиту.</dd>
+        <dt>Відповіді</dt>
+        <dd>Порівнює весь результат або помилку з прикладом. Зайве поле — це провал перевірки.</dd>
+        <dt>Збої</dt>
+        <dd>Пробує неправильний ввід, відсутній токен, переспрямування, відповіді 404 і 500, зіпсований JSON, повільні або завеликі відповіді й межу частоти викликів.</dd>
+        <dt>Доступ</dt>
+        <dd>Наново будує картку доступу з інструментів і порівнює її з <code>ACCESS.md</code>.</dd>
       </dl>
-      <div class="sensitivity">
-        <h3>Чи здатна перевірка зловити порушення?</h3>
-        <p><code>npm run check:sensitivity</code> вносить два порушення в окремі копії, по одному за раз. Кожна має не пройти перевірку з правильної причини на обох ревізіях.</p>
-        <div class="mutations">
-        <div><span class="verdict"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> Проходить</span>Початковий сервер</div>
-        <div><span class="verdict fault"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19" stroke-width="2.5"/></svg> Не має пройти</span>Копія надсилає запит при <code>NOT_ALLOWED</code></div>
-        <div><span class="verdict fault"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19" stroke-width="2.5"/></svg> Не має пройти</span>Копія повертає приховане поле як <code>ownerTeam</code></div>
-        <div><span class="verdict"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> Проходить</span>Знову початковий сервер</div>
-      </div>
-      </div>
     </div>
     <figcaption>
       <details class="transcript">
-  <summary>Прочитати діаграму як текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-  <div class="prose"><p><code>npm run check</code> запускає mock API на loopback-адресі. Він віддає підготовлені відповіді й записує кожен запит. Для кожного із 21 прикладу перевірка заново запускає зібраний сервер на ревізії MCP <code class="keep">2026-07-28</code> і ще раз на <code class="keep">2025-11-25</code>. Його викликає справжній MCP-клієнт із SDK.</p><p>Перевірка порівнює визначення інструмента, кожен результат і кожен записаний запит із незалежними очікуваннями, які підготовлено до появи сервера. Інструкції скіла забороняють змінювати ці очікування. Визначення має вміститися у 2048 байтів, а кожен результат — у 512 байтів. Перевірка також отримує найбільший результат, який дозволяє контракт, із найдовшими дозволеними іменами, і він теж має вміститися у 512 байтів. Маркери, підкладені в приховані поля, і фальшивий токен ніколи не мають з’являтися ні в стандартному потоці виведення, ні в стандартному потоці помилок. Заново зібрана картка доступу має збігатися з <code>ACCESS.md</code> байт у байт.</p><p>Окремо <code>npm run check:sensitivity</code> вимагає, щоб незмінений сервер проходив перевірку до й після цих тестів. В одній копії сервер у разі відмови надсилає зайвий запит до API. В іншій приховане поле стає <code>ownerTeam</code>. Обидві мають не пройти перевірку з очікуваної причини на обох ревізіях.</p></div>
-</details>
+        <summary>Прочитати діаграму як текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="prose">
+          <p><code>npm run check</code> збирає сервер. MCP-клієнт викликає кожен інструмент на ревізіях <code>2026-07-28</code> і <code>2025-11-25</code>. Імітація API на <code>127.0.0.1</code> повертає підготовлені відповіді й записує запити. Де потрібен токен, перевірка бере фальшивий.</p>
+          <p>Для кожного прикладу вона порівнює повний результат або помилку і кожен запит: метод, адресу й заголовки. Відхилений ввід не має спричинити запиту. Вона також пробує неправильний ввід, відсутній токен, переспрямування, помилки 404 і 500, нечитабельні, повільні або завеликі відповіді й межу частоти викликів. З поточних описів інструментів має вийти такий самий <code>ACCESS.md</code>.</p>
+        </div>
+      </details>
     </figcaption>
   </figure>
   <div class="notes">
-    <div><h3>Поточний приклад</h3><p>Усі 21 приклад збіглися з очікуваннями — це 164 виклики інструмента. Визначення мало 951 байт. Найбільший результат у прикладах — 293 байти. Найбільший результат, який дозволяє контракт, — 511 байтів із дозволених 512. Перевірка зловила обидва внесені порушення.</p><p>Сервер працює за ревізією MCP <code class="keep">2026-07-28</code>. Клієнт на <code class="keep">2025-11-25</code> отримує той самий інструмент, ті самі результати й відмови.</p><a class="text-link" href="guide.html#reports">Подивитися обидва звіти <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div>
-    <div><h3>Що лишається неперевіреним</h3><p>Перевірка показує поведінку на узгоджених прикладах. Це не повний доказ безпеки. Вона не використовує ні справжнього токена, ні справжнього каталогу. Жоден приклад не перевіряє ліміт у 5 секунд чи у 256 KiB.</p></div>
+    <div>
+      <h3>Що означає успіх</h3>
+      <p>Перевірка нічого не доводить поза прикладами, які виконує. Щоб випробувати справжній API, скористайтеся <a href="guide.html#start">командою з гайда</a>.</p>
+      <a class="text-link" href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/tests/check.mjs">Прочитати перевірку <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+    <div>
+      <h3>Що переглянути самому</h3>
+      <p>Файл інструмента — це довірений код. Він працює з вашими правами. Прочитайте його, перш ніж давати токен. Кожен, хто запускає сервер, має однаковий доступ.</p>
+    </div>
   </div>
 </section>
 
-<section class="section wrap diagram" id="change">
-    <div class="fig-head">
-      <span class="fig-no" aria-hidden="true">04</span>
-      <div>
-        <h2>Зміна доступу</h2>
-        <p class="intro">Чергова команда бере на себе відповідальність за <code>ledger</code>. Ви бачите запропоновану зміну картки до того, як сказати «так». Змінюється лише список сервісів.</p>
-      </div>
-    </div>
-  <figure>
-    <div class="revision-map">
-      <div class="edits">
-        <div class="paper">
-          <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/examples/backstage-owner/access.json">access.json</a><span>+4 рядки</span></div>
-          <pre lang="en" class="entry" translate="no"><code>{
-  "service": "ledger",
-  "reason": "The on-call engineers have taken responsibility for ledger"
-}</code></pre>
-        </div>
-        <div class="handoff"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></div>
-        <div class="paper">
-          <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/examples/backstage-owner/ACCESS.md">ACCESS.md</a><span>+1 рядок</span></div>
-          <pre lang="en" class="access diff" translate="no"><span class="row added"><b>+             </b><code>ledger — The on-call engineers have taken responsibility for ledger</code></span></pre>
-        </div>
-      </div>
-      <div class="recheck">
-        <div><strong>Той самий код сервера</strong><span>Та сама перевірка</span></div>
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>
-        <div><strong>Очікування для нового списку</strong><span>Підготовлені заздалегідь</span></div>
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>
-        <div><strong>Ваше рев’ю</strong><span>Зміни в обох файлах</span></div>
-      </div>
-    </div>
-    <figcaption>
-      <details class="transcript">
-  <summary>Прочитати діаграму як текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-  <div class="prose"><p>Після вашого «так» скіл додає запис із чотирьох рядків до списку <code>allow</code> в <code>access.json</code>. Запис називає <code>ledger</code> і пояснює, що чергова команда взяла на себе відповідальність за нього. Після повторного збирання в картці <code>ACCESS.md</code> з’являється один рядок. Та сама перевірка використовує очікування, уже підготовлені для <code>checkout</code> і <code>ledger</code> разом. Код сервера не змінюється. Ви переглядаєте обидві зміни.</p></div>
-</details>
-    </figcaption>
-  </figure>
-</section>
 <div class="tint">
   <section class="section wrap next">
-    <h2>Спробуйте приклад із Backstage</h2>
+    <h2>Спробуйте перший запит</h2>
     <div class="actions">
       <a class="button" href="guide.html#new-server">Створити сервер <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
-      <a class="text-link" href="guide.html#change-access">Змінити доступ <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+      <a class="text-link" href="guide.html#without-an-agent">Написати інструмент вручну <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
     </div>
   </section>
 </div>
@@ -302,8 +281,8 @@
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проєкт">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/SKILL.md">Скіл 0.1.5</a>
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/docs/DESIGN.md">Дизайн 0.5</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.2.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Шаблон сервера</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </nav>

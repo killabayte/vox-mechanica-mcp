@@ -205,6 +205,9 @@ footer { border-top: 1px solid var(--line) }
 .signal { display: flex; gap: .7rem; align-items: center; color: var(--lime) }
 .stop .signal { color: white }
 .signal .ico { width: 1.48em; height: 1.48em; border: 2px solid; border-radius: 50%; padding: 3px }
+.trace.lookup { grid-template-columns: auto minmax(0, 1fr) }
+.lookup .wire::after { display: none }
+.lookup .signal { grid-column: 1 / -1 }
 .inventory { padding: 0; list-style: decimal-leading-zero inside }
 .inventory li { border-top: 1px solid var(--line); padding-block: 1.7rem }
 .inventory li:last-child { padding-bottom: 0 }
@@ -570,7 +573,7 @@ footer { border-top: 1px solid var(--line) }
   cursor: pointer;
 }
 .copy:hover { background: #313e72 }
-.snippet pre { overflow-x: auto; padding: 1.25rem; font-size: .94rem; line-height: 1.86 }
+.snippet pre { white-space: pre-wrap; overflow-x: auto; padding: 1.25rem; font-size: .94rem; line-height: 1.86 }
 .snippet pre code { font-weight: 450; font-size: inherit }
 .snippet pre:focus-visible { outline-offset: -4px }
 .prompt { background: var(--sky); color: var(--ink) }
@@ -584,6 +587,8 @@ footer { border-top: 1px solid var(--line) }
 .report { padding: 1rem 1.25rem; border: 1px solid #b5c0e7; border-radius: .55rem }
 .report summary { width: auto; justify-content: space-between }
 .report pre { font-size: .863rem; margin-top: 1.25rem; white-space: pre-wrap }
+.report .snippet { margin-top: 1rem }
+.report .snippet pre { margin-top: 0 }
 .steps { list-style-type: decimal-leading-zero; padding-left: 2.15rem }
 .steps li { padding-left: .4rem }
 .steps li + li { margin-top: 1.1rem }
@@ -735,6 +740,7 @@ footer { border-top: 1px solid var(--line) }
   .decisions-list dd { padding-top: 0; border-top: 0 }
   .notice { padding: 1.15rem 1.2rem }
   .report { padding: .9rem 1rem }
+  .report summary code { font-size: .85rem }
   .snippet-head, .prompt p, .snippet pre { padding-inline: 1rem }
   .prompt p { font-size: 1.067rem }
   .snippet pre { font-size: .88rem }
