@@ -20,9 +20,11 @@ mkdir -p .claude/skills && cp -R vox-mechanica-mcp/skills/vox-mechanica .claude/
 mkdir -p .agents/skills && cp -R vox-mechanica-mcp/skills/vox-mechanica .agents/skills/
 ```
 
-**2. Say what you need, and where the API is described.**
+**2. Say what you need, and where the answer is:** an API, or a program on your computer.
 
 > Use the vox-mechanica skill. My agent should be able to find out until when a Kubernetes version is supported. The API: https://endoflife.date/docs/api/v1/
+
+> Use the vox-mechanica skill. My agent should be able to see how many replicas of a deployment are ready in our staging cluster. Use kubectl.
 
 **3. Answer at most five questions.** What may it access, what may the agent see, may I create the project, where should I register it. The skill reads the documentation itself and never asks for the value of a token.
 
@@ -58,9 +60,9 @@ export default defineTool({
 {"version":"1.33","supported":false,"until":"2026-06-28"}
 ```
 
-The second file holds examples: what must come back, and which requests must be made. `npm run check` tries every tool against a mock API, without a token and without the network. `ACCESS.md` says in plain words what each tool may read, so a change of access is a difference that you can review.
+The second file holds examples: what must come back, and which requests must be made. `npm run check` tries every tool against a mock, without a token, without the network and without starting a real program. `ACCESS.md` says in plain words what each tool may read, so a change of access is a difference that you can review.
 
-You can also write the two files by hand. The [template](skills/vox-mechanica/template) is a working server with two example tools, one public API and one with a token, and its [README](skills/vox-mechanica/template/README.md) says how.
+You can also write the two files by hand. The [template](skills/vox-mechanica/template) is a working server with three example tools, a public API, one with a token and a local program, and its [README](skills/vox-mechanica/template/README.md) says how.
 
 ## Safe by default
 
@@ -70,21 +72,22 @@ These protections are in the core. A tool file does not have to ask for them.
 |---|---|
 | **Input** | A strict schema and an allow list. Anything else causes no request |
 | **Request** | One HTTPS GET to a fixed address. No redirects, no retries, a deadline and a size limit. A value from the agent takes exactly one encoded place |
-| **Token** | Only the name of an environment variable is written down. The value goes only to that address, never into a log, and a result that repeats it is refused |
-| **Output** | Only the declared fields, limited in size. Everything else that the API sends stays in the server |
+| **Local program** | One program with fixed arguments, without a shell. A value from the agent is one whole argument and never begins with `-`. The program gets only the variables that the card names, and at the deadline it is stopped with its process group |
+| **Token** | Only the name of an environment variable is written down. The value goes only to that address or program, never into a log, and a result that repeats it is refused |
+| **Output** | Only the declared fields, limited in size. Everything else that comes back stays in the server |
 | **Errors** | Eight fixed codes that tell the agent what to do and quote nothing |
 
-**What this does not do.** A tool file is code that runs with your rights: read it before you give it a real token. A permitted text can still hold a lie or an instruction. The check shows the behaviour on examples and proves nothing beyond them. Everyone who starts the server gets the same access.
+**What this does not do.** A tool file is code that runs with your rights: read it before you give it a real token. A local program runs with your rights too, and the core cannot know that it only reads: the skill shows you the complete command before it builds anything. A permitted text can still hold a lie or an instruction. The check shows the behaviour on examples and proves nothing beyond them. Everyone who starts the server gets the same access.
 
 ## What it can build today
 
 | | |
 |---|---|
-| **Yes** | Tools that read from an HTTP API which answers a GET with JSON, public or with a token. Many tools and APIs in one server |
-| **Next** | Local commands, then changes that you confirm |
-| **No** | Several requests in one call, OAuth sign-in, a server shared over a network |
+| **Yes** | Tools that read from an HTTP API which answers a GET with JSON, public or with a token, or from a local program on macOS or Linux. Many tools in one server |
+| **Next** | Changes that you confirm |
+| **No** | Several requests or programs in one call, OAuth sign-in, a server shared over a network |
 
-The server speaks MCP over standard input and output, and its check runs on protocol revisions 2026-07-28 and 2025-11-25. The language is TypeScript.
+The server speaks MCP over standard input and output, and its check runs on protocol revisions 2026-07-28 and 2025-11-25. The language is TypeScript. It was tried on macOS.
 
 ## More
 

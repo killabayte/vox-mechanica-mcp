@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { accessCard } from '../dist/core/card.js';
 import { createServerFactory } from '../dist/core/server.js';
 import { defineTool } from '../dist/core/tool.js';
-import { mockAddress, startMockApi } from './mock-api.mjs';
+import { mockAddress, mockLaunch, startMockApi } from './mock-api.mjs';
 
 const text = z.string().max(20);
 const good = {
@@ -29,9 +29,9 @@ before(async () => (mock = await startMockApi()));
 after(() => mock.close());
 
 /** Calls one tool through a client in this process. */
-async function call(definition, input, response, token) {
+async function call(definition, input, response, token, launch = (reviewed) => mockLaunch(mock.port, reviewed)) {
   mock.prepare(response);
-  const server = createServerFactory({ name: 'test', version: '0', tools: [defineTool({ ...good, ...definition })], token: () => token, now: () => 0, timeoutMs: 1_000, baseUrl: (reviewed) => mockAddress(mock.port, reviewed) })();
+  const server = createServerFactory({ name: 'test', version: '0', tools: [defineTool({ ...good, ...definition })], variable: (name) => (name === 'A_TOKEN' ? token : name === 'MISSING' ? undefined : `value of ${name}`), now: () => 0, baseUrl: (reviewed) => mockAddress(mock.port, reviewed), launch })();
   const client = new Client({ name: 'test', version: '0' });
   const [here, there] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(there), client.connect(here)]);
@@ -121,6 +121,15 @@ test('every change of access changes the card', () => {
     source({ token: { env: 'A_TOKEN' } }),
     source({ token: { env: 'A_TOKEN', header: 'X-Key' } }),
     { limits: { resultBytes: 10 } },
+    { limits: { timeoutMs: 10 } },
+    program(),
+    program({ program: '/usr/bin/fixture' }),
+    program({ args: ['show', '{id}'] }),
+    program({ args: ['show', '--of', '{id}', 'a b'] }),
+    program({ args: ['show', '--of', '{id}', 'a', 'b'] }),
+    program({ cwd: '/usr' }),
+    program({ env: ['A_SETTING'] }),
+    program({ token: { env: 'A_TOKEN' } }),
   ].map(card);
   assert.equal(new Set(cards).size, cards.length);
 });
@@ -136,6 +145,67 @@ test('nothing that the output does not declare leaves the server', async (t) => 
   assert.equal(log.mock.callCount(), 4);
   assert.ok(!JSON.stringify(log.mock.calls.map((entry) => entry.arguments)).includes('vox-secret'));
 });
+
+const onlyUnix = { skip: process.platform === 'win32' && 'local programs need macOS or Linux' };
+const program = (changes) => ({ source: { kind: 'command', program: 'fixture', args: ['show', '--of', '{id}'], format: 'json', ...changes } });
+
+test('a program gets exactly the reviewed arguments, folder and variables', onlyUnix, async () => {
+  process.env.VOX_STRAY = 'x';
+  assert.deepEqual(await call(program({ cwd: '/usr', env: ['A_SETTING'], token: { env: 'A_TOKEN' } }), { id: 'a b;$(id) "c' }, { body: { id: 'x' } }, 'secret'), { id: 'x' });
+  const [{ command, cwd, env }] = mock.requests;
+  assert.deepEqual(command, ['fixture', 'show', '--of', 'a b;$(id) "c']);
+  assert.equal(cwd, '/usr');
+  const { __CF_USER_TEXT_ENCODING: _mac, ...given } = env;
+  assert.deepEqual(given, { LC_ALL: 'C', PATH: 'value of PATH', HOME: 'value of HOME', USER: 'value of USER', TMPDIR: 'value of TMPDIR', A_SETTING: 'value of A_SETTING', A_TOKEN: 'secret' });
+});
+
+test('a value that cannot be an argument starts nothing', onlyUnix, async (t) => {
+  t.mock.method(console, 'error', () => {});
+  for (const id of ['--upload', '-x', '-', '', 'a\0b', '\ud800']) {
+    assert.equal(await call(program(), { id }, { body: { id: 'x' } }), 'INVALID_INPUT');
+    assert.equal(mock.requests.length, 0);
+  }
+});
+
+test('a program that fails, or needs what is missing, gives a fixed error', onlyUnix, async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  assert.equal(await call(program(), { id: 'a' }, { text: 'vox-secret', exit: 1 }), 'SOURCE_ERROR');
+  assert.equal(await call(program(), { id: 'a' }, { text: 'vox-secret' }), 'SOURCE_ERROR');
+  assert.equal(await call(program({ noAnswerCodes: [1] }), { id: 'a' }, { body: { id: 'x' }, exit: 1 }), 'UNAVAILABLE');
+  assert.equal(await call(program({ noAnswerCodes: [1] }), { id: 'a' }, { body: { id: 'x' }, exit: 2 }), 'SOURCE_ERROR');
+  assert.deepEqual(await call({ ...program({ format: 'text' }), run: (input, output) => ({ id: output.trim() }) }, { id: 'a' }, { text: ' x\n' }), { id: 'x' });
+  assert.equal(await call({ ...program(), limits: { responseBytes: 10 } }, { id: 'a' }, { body: { id: 'long enough' } }), 'LIMIT_EXCEEDED');
+  assert.equal(await call(program({ token: { env: 'A_TOKEN' } }), { id: 'a' }, { body: { id: 'x' } }), 'NOT_CONFIGURED');
+  for (const [env, value] of [['MISSING', 'x'], ['A_TOKEN', undefined], ['A_TOKEN', ''], ['A_TOKEN', '${A_TOKEN}']]) {
+    assert.equal(await call(program({ env: [env] }), { id: 'a' }, { body: { id: 'x' } }, value), 'NOT_CONFIGURED');
+    assert.equal(mock.requests.length, 0);
+  }
+  assert.equal(await call(program({ token: { env: 'A_TOKEN' } }), { id: 'a' }, { body: { id: 'vox-secret' } }, 'vox-secret'), 'SOURCE_ERROR');
+  const real = (reviewed) => reviewed;
+  assert.equal(await call(program({ program: '/vox/missing' }), { id: 'a' }, {}, undefined, real), 'NOT_CONFIGURED');
+  assert.equal(await call(program({ cwd: '/vox/missing' }), { id: 'a' }, {}, undefined, real), 'NOT_CONFIGURED');
+  assert.ok(!JSON.stringify(log.mock.calls.map((entry) => entry.arguments)).includes('vox-secret'));
+});
+
+test('at the deadline the program ends with its process group', onlyUnix, async (t) => {
+  t.mock.method(console, 'error', () => {});
+  // The first program starts a second one, which would go on by itself.
+  const inner = `fetch('http://127.0.0.1:${mock.port}/',{method:'POST',body:JSON.stringify({pid:process.pid})})`;
+  const outer = `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(inner)}],{stdio:'inherit'})`;
+  const launch = (reviewed) => ({ ...reviewed, program: process.execPath, args: ['-e', outer] });
+  assert.equal(await call({ ...program(), limits: { timeoutMs: 1_000 } }, { id: 'a' }, { hang: true }, undefined, launch), 'SOURCE_ERROR');
+  const { pid } = mock.requests[0];
+  for (let tries = 0; tries < 50 && isRunning(pid); tries++) await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(!isRunning(pid));
+});
+
+function isRunning(pid) {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+}
 
 test('both sizes are limited', async () => {
   assert.equal(await call({ limits: { resultBytes: 10 } }, { id: 'a' }, { body: { id: 'long enough' } }), 'LIMIT_EXCEEDED');
@@ -166,6 +236,22 @@ test('a definition that is not safe is refused', () => {
     'a rule with a value that never fits': { allow: [{ id: 'x'.repeat(21) }] },
     'a limit without an end': { limits: { responseBytes: Infinity } },
     'a name that is not a tool name': { name: 'Fixture One' },
+    'a deadline without an end': { limits: { timeoutMs: 60_000 } },
+    'a shell': program({ program: 'bash' }),
+    'a shell by its path': program({ program: '/bin/sh' }),
+    'a shell of Windows': program({ program: 'powershell.exe' }),
+    'a program that changes the rights': program({ program: 'sudo' }),
+    'a command line as a program': program({ program: 'git log' }),
+    'a program by a relative path': program({ program: './fixture' }),
+    'a path with .. to a program': program({ program: '/usr/../bin/fixture' }),
+    'a part of an argument from the input': program({ args: ['--of={id}'] }),
+    'an optional field as an argument': program({ args: ['{page}'] }),
+    'an unknown field as an argument': program({ args: ['{other}'] }),
+    'a list as an argument': { ...program(), input: z.strictObject({ id: z.array(text).max(2) }) },
+    'a relative folder': program({ cwd: 'repo' }),
+    'success as no answer': program({ noAnswerCodes: [0] }),
+    'another language for the program': program({ env: ['LC_ALL'] }),
+    'an output of another format': program({ format: 'yaml' }),
   };
   assert.ok(defineTool(good));
   for (const [what, change] of Object.entries(refused)) assert.throws(() => defineTool({ ...good, ...change }), /is not defined correctly/, what);

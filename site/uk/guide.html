@@ -36,7 +36,7 @@
     <div>
       <p class="eyebrow">Практичний гайд</p>
       <h1>Створіть власний <em>MCP-сервер</em></h1>
-      <p class="intro">Спробуйте відкритий API без токена або візьміть власне запитання й документацію API. Виберіть задачу, для якої досить одного HTTPS GET з відповіддю в JSON.</p>
+      <p class="intro">Спробуйте відкритий API без токена або візьміть власне запитання й документацію API. Виберіть задачу, для якої досить одного HTTPS GET з відповіддю в JSON або <a href="#local-program">однієї локальної програми</a>.</p>
     </div>
     <svg class="folder" viewBox="0 0 360 270" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
@@ -72,8 +72,9 @@
     <a class="sub" href="#decide">Перегляньте доступ</a>
     <a class="sub" href="#start">Поставте запитання</a>
     <a href="#change-access">Додати інструмент</a>
+    <a href="#local-program">Локальна програма</a>
     <a href="#without-an-agent">Інструмент вручну</a>
-    <a href="#register">Токен</a>
+    <a href="#register">Токен або змінна</a>
     <a href="#remove">Видалити інструмент</a>
     <a href="#when-it-stops">Якщо щось не працює</a>
   </nav>
@@ -141,7 +142,7 @@
       <div class="results" translate="no">
         <code>{"version":"1.33",<wbr>"supported":false,<wbr>"until":"2026-06-28"}</code>
       </div>
-      <p>Щоб зробити такий самий справжній виклик без агента, виконайте це в теці сервера. Назву інструмента й поля вводу візьміть зі свого <code>ACCESS.md</code>, з рядка «Agent sends».</p>
+      <p>Щоб зробити такий самий справжній виклик без агента, виконайте це в теці сервера. У своєму <code>ACCESS.md</code> візьміть назву інструмента із заголовка розділу, а поля вводу — з рядка «Agent sends».</p>
       <div class="snippet">
         <div class="snippet-head">
           <span>Тека сервера</span>
@@ -162,9 +163,22 @@
         <blockquote><p data-source lang="en">add a tool that finds the latest version of an npm package</p></blockquote>
       </div>
       <p>Скіл запускає перевірку до і після зміни. Перегляньте рядки, які він додає до <code>ACCESS.md</code>. Доступ наявних інструментів має лишитися таким самим.</p>
-      <p>Якщо інструментові потрібна нова змінна з токеном, <a href="#register">оновіть реєстрацію</a>. Щоб користуватися інструментом, почніть нову розмову.</p>
+      <p>Якщо інструментові потрібна нова змінна середовища, <a href="#register">оновіть реєстрацію</a>. Щоб користуватися інструментом, почніть нову розмову.</p>
     </section>
 
+    <section>
+      <h2 id="local-program">Локальна програма</h2>
+      <p>Відповідь може дати й програма на вашому комп’ютері. Назвіть програму і скажіть, що ви хочете знати.</p>
+      <div class="snippet prompt">
+        <div class="snippet-head">
+          <span>Повідомлення агентові</span>
+          <button type="button" class="copy" hidden data-copy="Копіювати" data-copied="Скопійовано" data-manual="Виділено · скопіюйте вручну"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копіювати</span></button>
+        </div>
+        <blockquote><p data-source lang="en">Use the vox-mechanica skill. My agent should be able to see how many replicas of a deployment are ready in our staging cluster. Use kubectl.</p></blockquote>
+      </div>
+      <p>Перш ніж щось створити, скіл показує вам повну команду. Перевірте, що вона лише читає і що кластер, репозиторій або тека саме ті. Агент може лише підставити значення, показані у фігурних дужках. Перевірте, що жодне з них не визначає, що робить команда.</p>
+      <p>Програма працює з вашими правами й вашими налаштуваннями, наприклад із вашим kubeconfig. Ядро не може знати, що саме вона робить.</p>
+    </section>
     <section>
       <h2 id="without-an-agent">Інструмент вручну</h2>
       <p>Додайте в теку свого сервера два файли нижче, щоб спробувати інструмент <code>latest_release</code> із шаблону. Він читає останній опублікований випуск на GitHub для <code>cli/cli</code> або <code>astral-sh/uv</code>. Спільного ядра не чіпайте.</p>
@@ -278,14 +292,14 @@ npm run check</code></pre>
     </section>
 
     <section>
-      <h2 id="register">Токен</h2>
+      <h2 id="register">Токен або змінна</h2>
       <div class="notice">
         <strong>Спершу прочитайте файл інструмента й перевірте адресу призначення.</strong>
         <p>Файл інструмента — це довірений код. Він працює з вашими правами. Візьміть токен лише для читання. Не вписуйте його значення в розмову, приклади чи реєстрацію.</p>
       </div>
       <p>У полі <code>source</code> інструмента назвіть змінну середовища, де лежить токен. <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/src/tools/get_service_owner.ts">Інструмент про власника сервісу</a> із шаблону має <code>token: { env: 'BACKSTAGE_TOKEN' }</code>. У його <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/tests/tools/get_service_owner.json">прикладах</a> очікуваний заголовок містить <code>Bearer &lt;token&gt;</code>. Якщо ви змінили інструмент, оновіть очікуваний заголовок у його прикладах і знову виконайте <code>npm run card</code> та <code>npm run check</code>, як у <a href="#review">кроці 3</a>, перш ніж реєструвати сервер.</p>
-      <p>Задайте змінну, названу в <code>ACCESS.md</code>, у середовищі, де ви запускаєте агента. Скіл може зареєструвати її з вашого дозволу. Щоб зробити це самостійно для цієї теки, візьміть нижче запис для свого агента.</p>
-      <p>Замініть <code>&lt;server&gt;</code> назвою сервера, <code>&lt;path&gt;</code> — абсолютним шляхом до його теки, а <code>NAME</code> — назвою змінної всюди, де вона трапляється.</p>
+      <p>Локальній програмі теж може бути потрібна змінна, наприклад <code>KUBECONFIG</code>, навіть без токена. <code>ACCESS.md</code> називає змінні в рядку «Token», а для програми ще й після слів «from the registration». Задайте їх усі в середовищі, де ви запускаєте агента. Скіл може зареєструвати їх з вашого дозволу. Щоб зробити це самостійно для цієї теки, візьміть нижче запис для свого агента.</p>
+      <p>Замініть <code>&lt;server&gt;</code> назвою сервера, <code>&lt;path&gt;</code> — абсолютним шляхом до його теки, а <code>NAME</code> — назвою змінної всюди, де вона трапляється. Якщо змінних кілька, назвіть кожну в тому самому записі.</p>
       <h3>Claude Code</h3>
       <p>Залиште одинарні лапки, щоб запис зберіг назву змінної, а не її значення. Щоб замінити наявний запис, спершу виконайте <code>claude mcp remove &lt;server&gt; -s &lt;scope&gt;</code> з його областю дії.</p>
       <div class="snippet">
@@ -307,7 +321,7 @@ command = "node"
 args = ["&lt;path&gt;/dist/main.js"]
 env_vars = ["NAME"]</code></pre>
       </div>
-      <p>Назвіть усі змінні з токенами, потрібні серверу. Коли новий інструмент додає ще одну, оновіть реєстрацію й почніть нову розмову.</p>
+      <p>Назвіть усі змінні, потрібні серверу: для токенів і для локальних програм. Коли новий інструмент додає ще одну, оновіть реєстрацію й почніть нову розмову.</p>
     </section>
 
     <section>
@@ -319,7 +333,7 @@ env_vars = ["NAME"]</code></pre>
       <h2 id="when-it-stops">Якщо щось не працює</h2>
       <dl class="decisions-list">
         <dt><code>NOT_CONFIGURED</code></dt>
-        <dd>Токена немає або він непридатний. Перевірте назву змінної в <code>ACCESS.md</code> і <a href="#register">реєстрацію</a>. Запускайте агента там, де змінну задано. Решта інструментів можуть працювати й далі.</dd>
+        <dd>Токена, іншої змінної або локальної програми немає, або вони непридатні. Перевірте назви в <code>ACCESS.md</code> і <a href="#register">реєстрацію</a>. Запускайте агента там, де змінну задано. Решта інструментів можуть працювати й далі.</dd>
         <dt>Пісочниця блокує локальну адресу</dt>
         <dd>Імітація API слухає <code>127.0.0.1</code>. Дозвольте перевірці цю локальну адресу й знову виконайте <code>npm run check</code>. Для встановлення залежностей командою <code>npm ci --ignore-scripts</code> потрібна мережа.</dd>
         <dt>Claude Code просить дозволу</dt>
@@ -336,7 +350,7 @@ env_vars = ["NAME"]</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проєкт">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.2.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.3.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Шаблон сервера</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>

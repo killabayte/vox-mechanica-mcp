@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "name": "the free space of the main disk",
+      "input": { "path": "/" },
+      "response": { "text": "Filesystem     1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s1s1   482797652  13337208 209715200     7%    /\n" },
+      "result": { "path": "/", "freeGiB": 200 },
+      "requests": [["df", "-Pk", "/"]]
+    },
+    {
+      "name": "a path that is not allowed",
+      "input": { "path": "/home" },
+      "error": "NOT_ALLOWED",
+      "requests": []
+    },
+    {
+      "name": "the answer is about another disk",
+      "input": { "path": "/" },
+      "response": { "text": "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sdb1 1000 500 500 50% /data\n" },
+      "error": "UNAVAILABLE",
+      "requests": [["df", "-Pk", "/"]]
+    },
+    {
+      "name": "words instead of a table",
+      "input": { "path": "/" },
+      "response": { "text": "nothing to report\n" },
+      "error": "UNAVAILABLE",
+      "requests": [["df", "-Pk", "/"]]
+    }
+  ]
+}

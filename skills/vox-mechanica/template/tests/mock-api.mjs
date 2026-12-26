@@ -1,6 +1,7 @@
 /**
  * The mock API of the check. It listens on the loopback address, answers every
- * request with the one prepared response, and records what it received.
+ * request with the one prepared response, and records what it received. The
+ * stand-in for local programs, `mock-program.mjs`, reports here too.
  *
  * The test entry point sends a request for `https://host/path` to
  * `http://127.0.0.1:PORT/https/host/path`, so the record holds the address
@@ -8,8 +9,14 @@
  */
 
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 
 export const FAKE_TOKEN = 'vox-canary-token';
+
+const PROGRAM = fileURLToPath(new URL('./mock-program.mjs', import.meta.url));
+
+/** What is started instead of a program: the stand-in, with the program and its arguments as they are. */
+export const mockLaunch = (port, { program, args, cwd, env }) => ({ program: process.execPath, args: [PROGRAM, String(port), program, ...args], cwd, env });
 
 /** The address on the mock that stands for a reviewed address. */
 export const mockAddress = (port, reviewed) => `http://127.0.0.1:${port}/${reviewed.replace('://', '/')}`;
@@ -17,7 +24,15 @@ export const mockAddress = (port, reviewed) => `http://127.0.0.1:${port}/${revie
 export async function startMockApi() {
   const requests = [];
   let prepared = { status: 500 };
-  const server = createServer((request, response) => {
+  const server = createServer(async (request, response) => {
+    if (request.method === 'POST') {
+      let report = '';
+      for await (const chunk of request) report += chunk;
+      requests.push(JSON.parse(report));
+      const { body, text = body === undefined ? '' : JSON.stringify(body), exit = 0 } = prepared;
+      if (!prepared.hang) response.end(JSON.stringify({ text, exit }));
+      return;
+    }
     requests.push({ line: `${request.method} ${request.url.slice(1).replace('/', '://')}`, headers: request.headers });
     request.resume();
     if (prepared.hang) return;

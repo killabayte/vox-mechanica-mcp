@@ -163,6 +163,7 @@
         <div>
           <code>https://endoflife.date/api/v1<wbr>/products/<wbr>kubernetes/<wbr>releases/<wbr>{version}</code>
           <p>Ядро надсилає токен лише на вказану адресу. Воно чекає до 5 секунд. Без переспрямувань і повторів.</p>
+          <p>Замість запиту інструмент може запустити одну локальну програму. Вона отримує задані аргументи, без командної оболонки. Коли час вичерпано, її зупиняють.</p>
         </div>
       </div>
       <div class="decisions after">
@@ -173,7 +174,7 @@
         <dt><code>UNAVAILABLE</code></dt>
         <dd>API відповів 404 або дані не дають відповіді на запитання. Наприклад, версія не збігається.</dd>
         <dt><code>SOURCE_ERROR</code></dt>
-        <dd>Запит не вдався, тривав надто довго або повернув нечитабельний JSON. Ядро також відхиляє результат, який повторює токен.</dd>
+        <dd>Запит або програма завершилися невдачею, тривали надто довго або повернули щось нечитабельне. Ядро також відхиляє результат, який повторює токен.</dd>
         <dt><code>LIMIT_EXCEEDED</code></dt>
         <dd>Відповідь або результат завеликі. Типові межі: 256 KiB від API і 4 KiB для агента.</dd>
         <dt><code>TOOL_ERROR</code></dt>
@@ -187,7 +188,7 @@
         <div class="prose">
           <p>Агент викликає <code>kubernetes_support</code> для версії <code>1.33</code>. Неправильний ввід отримує <code>INVALID_INPUT</code>. Сервер дозволяє 60 викликів за 60 секунд на всі інструменти. Наступні отримують <code>RATE_LIMITED</code>. Значення поза списком дозволених отримує <code>NOT_ALLOWED</code>. Цей інструмент дозволяє кожну правильну версію.</p>
           <p>Якщо потрібного токена немає або він непридатний, агент отримує <code>NOT_CONFIGURED</code>. Цьому запиту токен не потрібен. Ввід, який не можна безпечно вставити в URL, дає <code>INVALID_INPUT</code>. Усі ці відмови стаються до будь-якого запиту.</p>
-          <p>Ядро робить один HTTPS GET на адресу випуску Kubernetes на endoflife.date. Токен, якщо він є, надсилається лише на вказану адресу. Граничний час — 5 секунд, без переспрямувань і повторів. 404 або дані, які не дають відповіді, повертають <code>UNAVAILABLE</code>. Невдалий запит, нечитабельний JSON або результат, який повторює токен, повертає <code>SOURCE_ERROR</code>.</p>
+          <p>Ядро робить один HTTPS GET на адресу випуску Kubernetes на endoflife.date. Токен, якщо він є, надсилається лише на вказану адресу. Граничний час — 5 секунд, без переспрямувань і повторів. Замість запиту інструмент може запустити одну локальну програму із заданими аргументами й без командної оболонки. Коли час вичерпано, її зупиняють. 404 або дані, які не дають відповіді, повертають <code>UNAVAILABLE</code>. Невдалий запит, нечитабельний JSON або результат, який повторює токен, повертає <code>SOURCE_ERROR</code>.</p>
           <p>Інструмент вибирає поля з JSON. Якщо він ламається або порушує свої правила виводу, агент отримує <code>TOOL_ERROR</code>. Відповідь або результат понад межу розміру дає <code>LIMIT_EXCEEDED</code>. Типово ядро приймає до 256 KiB від API і повертає до 4 KiB. У разі успіху агент отримує лише <code>version</code>, <code>supported</code> і <code>until</code>.</p>
         </div>
       </details>
@@ -281,7 +282,7 @@
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проєкт">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.2.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.3.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Шаблон сервера</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
