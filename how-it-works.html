@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How it works — Vox Mechanica MCP</title>
-  <meta name="description" content="Follow the skill from the interview to a standalone server. Trace one Backstage call, see how the check catches two violations and review a change of access.">
+  <meta name="description" content="Follow one task from a conversation to a standalone server. See when the core refuses a call, what the eight errors mean and how the local check works.">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="alternate" hreflang="en" href="how-it-works.html">
   <link rel="alternate" hreflang="uk" href="uk/how-it-works.html">
@@ -39,37 +39,35 @@
   <div class="wrap title-block">
     <div>
       <h1>How it works</h1>
-      <p class="intro">Vox Mechanica is a skill for Claude Code and Codex. It prepares an MCP server, a program that gives an agent a tool. Here the tool looks up the team that owns a Backstage service.</p>
+      <p class="intro">Claude Code or Codex uses the skill to build your server. Once it’s ready, the server can answer tool calls on its own.</p>
     </div>
     <nav class="contents" aria-label="On this page">
-      <a href="#prepare"><span class="num">01</span>Prepare and run <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
+      <a href="#prepare"><span class="num">01</span>From conversation to server <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
       <a href="#call"><span class="num">02</span>The path of one call <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
       <a href="#check"><span class="num">03</span>What the check does <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
-      <a href="#change"><span class="num">04</span>A change of access <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg></a>
     </nav>
   </div>
 </div>
 
 <section class="section wrap diagram" id="prepare">
-    <div class="fig-head">
-      <span class="fig-no" aria-hidden="true">01</span>
-      <div>
-        <h2>Where the model stops</h2>
-        <p class="intro">A model helps you prepare or change the project. After your review, the server runs on its own. The client talks to it through standard input and output (stdio).</p>
-      </div>
+  <div class="fig-head">
+    <span class="fig-no" aria-hidden="true">01</span>
+    <div>
+      <h2>From conversation to server</h2>
+      <p class="intro">You approve the proposed access before the agent builds anything. You decide separately whether it may try the tool and register the server.</p>
     </div>
+  </div>
   <figure>
     <div class="lifecycle">
       <div class="prepare">
-        <h3>Prepare with a model</h3>
+        <h3>Build with the skill</h3>
         <ol class="prep-flow">
-          <li><strong>Your task and API documentation</strong></li>
-          <li><strong>Your interview with the skill</strong><span>What may the agent see?</span></li>
-          <li><strong>One contract · <code>access.json</code></strong></li>
-          <li><strong>Project from the template</strong>
-            <div class="outputs"><span>Access card</span><span>Check</span></div>
+          <li><strong>Describe the lookup</strong><span>Share the API documentation.</span></li>
+          <li><strong>Review the access table</strong><span>What may the tool read? What may the agent see?</span></li>
+          <li><strong>Approve the build</strong><span>The agent writes examples first, then the tool.</span>
+            <div class="outputs"><span>ACCESS.md</span><span>Local check</span></div>
           </li>
-          <li><strong>Your review</strong><span>You approve the project.</span></li>
+          <li><strong>Approve one real call and registration</strong><span>Choose this folder or all folders.</span></li>
         </ol>
       </div>
       <div class="handoff"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></div>
@@ -82,8 +80,8 @@
   <path d="M22 34h100M32 26h1m6 0h1m6 0h1"/>
   <path d="M53 51l-9 8 9 8m38-16 9 8-9 8M77 46l-10 26" stroke="#263fe4" stroke-width="4"/>
 </svg>
-          <strong>MCP client</strong>
-          <span class="channel">Starts the server over stdio</span>
+          <strong>New conversation</strong>
+          <span class="channel">Your agent calls the tool over MCP</span>
           <svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
   <path d="m34 31 38-20 52 24v45L86 99 34 75z" fill="#8597ff"/>
   <path d="m34 31 38-20 52 24-38 19z" fill="#f3f5ff"/>
@@ -91,52 +89,65 @@
   <path d="m34 52 52 24 38-19M86 54v45M48 44l19 9M48 66l19 9"/>
   <path d="m98 60 14-7m-14 29 14-7" stroke="#efff57" stroke-width="4"/>
 </svg>
-          <strong>Standalone server</strong>
-          <code>get_service_owner</code>
+          <strong>Your server</strong>
+          <code>kubernetes_support</code>
         </div>
-        <p>No model or skill in the server.</p>
+        <p>The server needs neither the skill nor a model.</p>
       </div>
     </div>
     <figcaption>
       <details class="transcript">
-  <summary>Read the diagram as text <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-  <div class="prose"><p>Give the skill a task and the API documentation. With the model, it asks about access and writes your decisions into <code>access.json</code>. It copies the template, builds the access card and runs the check. You review the project, contract, card and check results.</p><p>After approval, an MCP client starts the standalone TypeScript server over stdio. The server provides <code>get_service_owner</code> without a model or the skill.</p></div>
-</details>
+        <summary>Read the diagram as text <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="prose">
+          <p>You describe the task and share the API docs. The agent shows what the tool can read and what it will return. After you agree, it uses the template, writes the examples and the tool, generates <code>ACCESS.md</code> and runs the check.</p>
+          <p>You choose whether to allow one real call and registration for this folder or all folders. In a new conversation, the agent starts your server and calls a tool such as <code>kubernetes_support</code>. The server speaks MCP over standard input and output. It runs without a model or the skill.</p>
+        </div>
+      </details>
     </figcaption>
   </figure>
 </section>
 
 <section class="section wrap diagram" id="call">
-    <div class="fig-head">
-      <span class="fig-no" aria-hidden="true">02</span>
-      <div>
-        <h2>The path of one call</h2>
-        <p class="intro">The allow list names the services the agent may ask about. The server checks the input, the rate and the service name before it contacts Backstage.</p>
-      </div>
+  <div class="fig-head">
+    <span class="fig-no" aria-hidden="true">02</span>
+    <div>
+      <h2>The path of one call</h2>
+      <p class="intro">Every tool uses the <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/src/core/server.ts">same checks</a>. Follow the Kubernetes lookup to see where a call can stop and which error the agent gets.</p>
     </div>
+  </div>
   <figure>
     <div class="call-map">
       <div class="decisions">
-        <h3 class="count"><span>0</span> No catalog request</h3>
-        <p class="call-in"><code>get_service_owner</code></p>
+        <h3 class="count"><span>0</span> Before any request</h3>
+        <p class="call-in"><code>kubernetes_support</code> · <code>{"version":"1.33"}</code></p>
         <div class="junction">
-          <div class="question"><span class="node">1</span><strong>Is the input valid?</strong><p>Only <code>service</code>. Use 1–63 lower-case Latin letters, digits or hyphens. No leading or trailing hyphen.</p></div>
-          <div class="branch"><span>No</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject">Reject invalid input</span></div>
+          <div class="question"><span class="node">1</span><strong>Does the input fit the tool’s rules?</strong><p>This tool takes only a version like <code>1.33</code>. No extra fields.</p></div>
+          <div class="branch"><span>No</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>INVALID_INPUT</code></span></div>
           <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Yes</div>
         </div>
         <div class="junction">
-          <div class="question"><span class="node">2</span><strong>Within the rate limit?</strong><p>Each process admits up to 60 valid calls in any 60 seconds. A call refused at the next step counts.</p></div>
+          <div class="question"><span class="node">2</span><strong>Within the rate limit?</strong><p>All tools in one server process share 60 calls in 60 seconds.</p></div>
           <div class="branch"><span>No</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>RATE_LIMITED</code></span></div>
           <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Yes</div>
         </div>
         <div class="junction">
-          <div class="question"><span class="node">3</span><strong>Is the service on the allow list?</strong><p>The exact name must be in <code>access.json</code>.</p></div>
+          <div class="question"><span class="node">3</span><strong>Is the input allowed?</strong><p>The tool lists allowed inputs or accepts every valid input. Here it accepts any valid version.</p></div>
           <div class="branch"><span>No</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>NOT_ALLOWED</code></span></div>
+          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Yes</div>
+        </div>
+        <div class="junction">
+          <div class="question"><span class="node">4</span><strong>Is any required token available?</strong><p>A missing or unusable token stops the call. This public API needs none.</p></div>
+          <div class="branch"><span>No</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>NOT_CONFIGURED</code></span></div>
+          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Yes</div>
+        </div>
+        <div class="junction">
+          <div class="question"><span class="node">5</span><strong>Can the core build the address?</strong><p>Each value must fit its place in the URL without changing the path.</p></div>
+          <div class="branch"><span>No</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>INVALID_INPUT</code></span></div>
           <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Yes</div>
         </div>
       </div>
       <div class="crossing">
-        <div class="count"><span>1</span> One HTTPS GET to Backstage</div>
+        <div class="count"><span>1</span> One HTTPS GET</div>
         <svg class="portal" viewBox="0 -10 220 181" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <g stroke="#122071" stroke-width="2.2" stroke-linejoin="round">
             <path d="M92 124 3 80v-8l89-18 33 17v8z" fill="#899bff"/>
@@ -154,52 +165,54 @@
           </g>
         </svg>
         <div>
-          <code class="path">GET {baseUrl}/<wbr>entities/<wbr><span class="segment">by-name/</span><wbr>component/<wbr>default/<wbr>{service}</code>
-          <p>Send <code>BACKSTAGE_TOKEN</code> only to the reviewed address. No retries or redirects. Stop after 5 seconds or 256 KiB of decoded data.</p>
+          <code>https://endoflife.date/api/v1<wbr>/products/<wbr>kubernetes/<wbr>releases/<wbr>{version}</code>
+          <p>The core sends any token only to the configured address. It waits up to 5 seconds. No redirects or retries.</p>
         </div>
       </div>
       <div class="decisions after">
-        <h3 class="count">After one attempt</h3>
-        <div class="junction">
-          <div class="question"><span class="node">4</span><strong>A usable response or a 404?</strong><p>Stop on a connection error, a redirect, an exceeded time or size limit, an unreadable response or any HTTP error except 404.</p></div>
-          <div class="branch"><span>No</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>SOURCE_UNAVAILABLE</code></span></div>
-          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Yes</div>
-        </div>
-        <div class="junction">
-          <div class="question"><span class="node">5</span><strong>Does the entity match? Is the owner reference valid?</strong><p>A 404 fails this step. The entity must be the exact <code>Component</code> requested in <code>default</code>. It must have exactly one <code>ownedBy</code> relation, to a group in <code>default</code> with a valid Backstage name. A person never qualifies.</p></div>
-          <div class="branch"><span>No</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg><span class="reject"><code>OWNER_UNAVAILABLE</code></span></div>
-          <div class="forward"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v19m-7-7 7 7 7-7"/></svg> Yes</div>
-        </div>
+        <h3 class="count">What comes back?</h3>
+        <p class="call-in">The tool’s <code>run</code> function selects fields from the JSON. The core checks the result before it reaches the agent.</p>
       </div>
-      <div class="success"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> <strong>Return only</strong> <span><code>service</code> and <code>ownerTeam</code></span></div>
+      <dl class="compare">
+        <dt><code>UNAVAILABLE</code></dt>
+        <dd>The API returned 404 or the data cannot answer the question. For example, the version does not match.</dd>
+        <dt><code>SOURCE_ERROR</code></dt>
+        <dd>The request failed, timed out or returned unreadable JSON. The core also refuses a result that repeats the token.</dd>
+        <dt><code>LIMIT_EXCEEDED</code></dt>
+        <dd>The response or result is too large. The defaults are 256 KiB from the API and 4 KiB for the agent.</dd>
+        <dt><code>TOOL_ERROR</code></dt>
+        <dd>The tool’s <code>run</code> function failed or returned data outside its output rules.</dd>
+      </dl>
+      <div class="success"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> <strong>On success, return only</strong> <span><code>version</code>, <code>supported</code> and <code>until</code></span></div>
     </div>
     <figcaption>
       <details class="transcript">
-  <summary>Read the diagram as text <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-  <div class="prose"><p>The only argument is <code>service</code>, 1–63 lower-case Latin letters, digits or hyphens, with no hyphen at either end. Invalid input gets a validation error. Each process admits at most 60 valid calls in any 60 seconds. Further calls get <code>RATE_LIMITED</code>. The server then checks for an exact match in the allow list. A missing name gets <code>NOT_ALLOWED</code> and counts toward the limit. None of these refusals sends a request.</p><p>For a call that passes all three tests, the server attempts one HTTPS <code class="path">GET {baseUrl}/<wbr>entities/<wbr><span class="segment">by-name/</span><wbr>component/<wbr>default/<wbr>{service}</code>. It sends the token from <code>BACKSTAGE_TOKEN</code> only to the reviewed destination. It follows no redirect and never retries.</p><p>A connection error, redirect, response it cannot process, time over 5 seconds, decoded data over 256 KiB or HTTP error other than 404 gives <code>SOURCE_UNAVAILABLE</code>. A connection can fail before the catalog receives a request.</p><p>A 404 gives <code>OWNER_UNAVAILABLE</code>. So does any failure of the owner rule. The entity must be the exact component in <code>default</code> with exactly one <code>ownedBy</code> relation. Its target must be a group in <code>default</code> with a valid name. A person cannot pass. On success the only fields are <code>service</code> and <code>ownerTeam</code>.</p></div>
-</details>
+        <summary>Read the diagram as text <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="prose">
+          <p>The agent calls <code>kubernetes_support</code> for version <code>1.33</code>. A bad input gets <code>INVALID_INPUT</code>. The server allows 60 calls in 60 seconds across all tools. Further calls get <code>RATE_LIMITED</code>. A value outside the allow list gets <code>NOT_ALLOWED</code>. This tool allows every valid version.</p>
+          <p>A missing or unusable required token gives <code>NOT_CONFIGURED</code>. This lookup needs none. An input that cannot safely fit in the URL gives <code>INVALID_INPUT</code>. All these refusals happen before any request.</p>
+          <p>The core makes one HTTPS GET to the Kubernetes release address on endoflife.date. Any token goes only to the configured address. The deadline is 5 seconds, with no redirects or retries. A 404 or data that cannot answer the question gives <code>UNAVAILABLE</code>. A failed request, unreadable JSON or a result that repeats the token gives <code>SOURCE_ERROR</code>.</p>
+          <p>The tool selects fields from the JSON. If it fails or breaks its output rules, the agent gets <code>TOOL_ERROR</code>. A response or result over its size limit gives <code>LIMIT_EXCEEDED</code>. By default the core accepts 256 KiB from the API and returns up to 4 KiB. On success the agent receives only <code>version</code>, <code>supported</code> and <code>until</code>.</p>
+        </div>
+      </details>
     </figcaption>
   </figure>
-  <div class="notes">
-    <div><h3>The owner rule</h3><p>The target must start with <code>group:default/</code>. The name has 1–63 characters. It consists of runs of Latin letters and digits. Exactly one dot, underscore or hyphen separates adjacent runs. The name begins and ends with a letter or digit. The catalog writes references in lower case. The server checks neither the group’s existence nor whether its name contains personal data.</p></div>
-    <div><h3>What stays out</h3><p>If the owner rule fails, no part of the entity comes back. The server never copies API messages to a result, error or log. A connection error can prevent the request from reaching the catalog.</p><a class="text-link" href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/template/api/operation.md">Read the operation <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
-  </div>
 </section>
 
 <section class="section wrap diagram" id="check">
-    <div class="fig-head">
-      <span class="fig-no" aria-hidden="true">03</span>
-      <div>
-        <h2>What the check does</h2>
-        <p class="intro">A mock API stands in for Backstage. It returns prepared responses on the local loopback address. The check runs each example on two revisions of the MCP protocol, <code class="keep">2026-07-28</code> and <code class="keep">2025-11-25</code>.</p>
-      </div>
+  <div class="fig-head">
+    <span class="fig-no" aria-hidden="true">03</span>
+    <div>
+      <h2>What the check does</h2>
+      <p class="intro"><code>npm run check</code> builds the server and tests it with prepared answers on your computer. It needs no real token or external connection.</p>
     </div>
+  </div>
   <figure>
     <div class="lab">
       <div class="runs">
-        <div><strong>21 examples</strong><span><code>npm run check</code> starts a fresh server for each example on each revision.</span></div>
-        <div class="revision"><code class="keep">2026-07-28</code><span>21 starts</span></div>
-        <div class="revision"><code class="keep">2025-11-25</code><span>21 starts</span></div>
+        <div><strong>Every tool</strong><span>Each example runs on both MCP revisions.</span></div>
+        <div class="revision"><code class="keep">2026-07-28</code></div>
+        <div class="revision"><code class="keep">2025-11-25</code></div>
       </div>
       <div class="bench">
         <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
@@ -207,7 +220,7 @@
   <rect x="22" y="18" width="100" height="67" rx="6" fill="#f3f5ff"/>
   <path d="M22 34h100M32 26h1m6 0h1m6 0h1"/>
   <path d="M53 51l-9 8 9 8m38-16 9 8-9 8M77 46l-10 26" stroke="#263fe4" stroke-width="4"/>
-</svg><strong>Real MCP client</strong><span>Calls the tool through the SDK</span></div>
+</svg><strong>MCP client</strong><span>Tries every tool</span></div>
         <div class="pair">Call <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20l-5-5m5 11H2l5 5"/></svg> Result</div>
         <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
   <path d="m34 31 38-20 52 24v45L86 99 34 75z" fill="#8597ff"/>
@@ -215,91 +228,55 @@
   <path d="m86 54 38-19v45L86 99z" fill="#263fe4"/>
   <path d="m34 52 52 24 38-19M86 54v45M48 44l19 9M48 66l19 9"/>
   <path d="m98 60 14-7m-14 29 14-7" stroke="#efff57" stroke-width="4"/>
-</svg><strong>Built server</strong><span>Uses a fake token</span></div>
+</svg><strong>Built server</strong><span>Uses a test token if needed</span></div>
         <div class="pair">Request <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20l-5-5m5 11H2l5 5"/></svg> Response</div>
         <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
   <path d="M32 31v45c0 25 86 25 86 0V31" fill="#8497ff"/>
   <path d="M32 31v23c0 23 86 23 86 0V31" fill="#efff57"/>
   <ellipse cx="75" cy="31" rx="43" ry="17" fill="#f3f5ff"/>
   <path d="M47 54l2 1m7 1 2 1M47 77l2 1m7 1 2 1" stroke-width="3"/>
-</svg><strong>Mock API</strong><span>Records every request<br>Loopback · <code>127.0.0.1</code></span></div>
+</svg><strong>Mock API</strong><span>Records requests on <code>127.0.0.1</code></span></div>
       </div>
       <dl class="compare">
-        <dt>Compare</dt><dd>Tool definition, every result and every recorded request against expectations written before the server. The skill never changes them.</dd>
-        <dt>Measure</dt><dd>At most 2,048 bytes for the definition and 512 bytes for each result.</dd>
-        <dt>Find leaks</dt><dd>A canary marker is a value planted in a hidden field to reveal a leak. The fake token is a marker too. None may appear anywhere on <code>stdout</code> or <code>stderr</code>.</dd>
-        <dt>Rebuild</dt><dd>Compare the fresh card with <code>ACCESS.md</code> byte for byte.</dd>
+        <dt>Requests</dt>
+        <dd>Compare the count, method, address and headers. A refused input must make zero requests.</dd>
+        <dt>Answers</dt>
+        <dd>Compare the whole result or error with the example. An extra field fails the check.</dd>
+        <dt>Failures</dt>
+        <dd>Try invalid inputs, a missing token, redirects, 404 and 500 responses, bad JSON, slow or large replies and the rate limit.</dd>
+        <dt>Access</dt>
+        <dd>Rebuild the access card from the tools and compare it with <code>ACCESS.md</code>.</dd>
       </dl>
-      <div class="sensitivity">
-        <h3>Can the check catch a violation?</h3>
-        <p><code>npm run check:sensitivity</code> plants two violations in separate copies, one at a time. Each must fail for the right reason on both revisions.</p>
-        <div class="mutations">
-        <div><span class="verdict"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> Pass</span>Original server</div>
-        <div><span class="verdict fault"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19" stroke-width="2.5"/></svg> Must fail</span>Copy sends a request on <code>NOT_ALLOWED</code></div>
-        <div><span class="verdict fault"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19" stroke-width="2.5"/></svg> Must fail</span>Copy returns a hidden field as <code>ownerTeam</code></div>
-        <div><span class="verdict"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> Pass</span>Original server again</div>
-      </div>
-      </div>
     </div>
     <figcaption>
       <details class="transcript">
-  <summary>Read the diagram as text <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-  <div class="prose"><p><code>npm run check</code> starts a mock API on the loopback address. It supplies prepared responses and records every request. For each of 21 examples the check starts the built server afresh on MCP revision <code class="keep">2026-07-28</code> and again on <code class="keep">2025-11-25</code>. A real MCP client from the SDK calls it.</p><p>The check compares the tool definition, every result and every recorded request to independent expectations prepared before the server. The skill’s instructions forbid changing these expectations. The definition must fit in 2,048 bytes and every result in 512 bytes. The check also produces the largest result the contract permits, with the longest permitted names, and holds it to the same limit. Markers planted in hidden fields and the fake token must never appear on either standard output or standard error. The rebuilt access card must match <code>ACCESS.md</code> byte for byte.</p><p>Separately, <code>npm run check:sensitivity</code> requires the unchanged server to pass before and after the tests. In one copy a refusal makes an extra API request. In another a hidden field becomes <code>ownerTeam</code>. Both must fail for the expected reason on both revisions.</p></div>
-</details>
+        <summary>Read the diagram as text <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="prose">
+          <p><code>npm run check</code> builds the server. An MCP client calls each tool on revisions <code>2026-07-28</code> and <code>2025-11-25</code>. A mock API on <code>127.0.0.1</code> returns prepared answers and records requests. The check uses a fake token where needed.</p>
+          <p>For each example it compares the full result or error and every request, including the method, address and headers. Refused inputs must cause no request. It also tries invalid inputs, missing tokens, redirects, 404 and 500 errors, unreadable, slow or oversized responses and the rate limit. The current tool definitions must reproduce <code>ACCESS.md</code>.</p>
+        </div>
+      </details>
     </figcaption>
   </figure>
   <div class="notes">
-    <div><h3>The current example</h3><p>All 21 examples agreed across 164 tool calls. The definition was 951 bytes. The largest result in the examples was 293 bytes. The largest result the contract permits was 511 bytes, within the limit of 512. The check caught both planted violations.</p><p>The server speaks MCP revision <code class="keep">2026-07-28</code>. A client on <code class="keep">2025-11-25</code> gets the same tool, results and refusals.</p><a class="text-link" href="guide.html#reports">See both reports <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a></div>
-    <div><h3>What that leaves open</h3><p>The check shows behaviour on agreed examples. It is not a complete proof of security. It uses no real token or catalog. No example exercises the 5-second or 256 KiB limit.</p></div>
+    <div>
+      <h3>What a pass means</h3>
+      <p>The check proves nothing beyond the examples it runs. To try the real API, use the <a href="guide.html#start">command in the guide</a>.</p>
+      <a class="text-link" href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/tests/check.mjs">Read the check <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+    <div>
+      <h3>What to review yourself</h3>
+      <p>A tool file is trusted code. It runs with your rights. Read it before you supply a token. Everyone who starts the server has the same access.</p>
+    </div>
   </div>
 </section>
 
-<section class="section wrap diagram" id="change">
-    <div class="fig-head">
-      <span class="fig-no" aria-hidden="true">04</span>
-      <div>
-        <h2>A change of access</h2>
-        <p class="intro">The on-call team takes responsibility for <code>ledger</code>. You see the proposed change to the card before you say yes. Only the list of services changes.</p>
-      </div>
-    </div>
-  <figure>
-    <div class="revision-map">
-      <div class="edits">
-        <div class="paper">
-          <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/examples/backstage-owner/access.json">access.json</a><span>+4 lines</span></div>
-          <pre class="entry" translate="no"><code>{
-  "service": "ledger",
-  "reason": "The on-call engineers have taken responsibility for ledger"
-}</code></pre>
-        </div>
-        <div class="handoff"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></div>
-        <div class="paper">
-          <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/examples/backstage-owner/ACCESS.md">ACCESS.md</a><span>+1 line</span></div>
-          <pre class="access diff" translate="no"><span class="row added"><b>+             </b><code>ledger — The on-call engineers have taken responsibility for ledger</code></span></pre>
-        </div>
-      </div>
-      <div class="recheck">
-        <div><strong>Same server code</strong><span>Same check</span></div>
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>
-        <div><strong>Expectations for the new list</strong><span>Prepared in advance</span></div>
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>
-        <div><strong>Your review</strong><span>Both file differences</span></div>
-      </div>
-    </div>
-    <figcaption>
-      <details class="transcript">
-  <summary>Read the diagram as text <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-  <div class="prose"><p>After your yes, the skill adds a four-line entry to the <code>allow</code> list in <code>access.json</code>. The entry names <code>ledger</code> and explains that the on-call team has taken responsibility for it. Rebuilding the card adds one line to <code>ACCESS.md</code>. The same check uses the expectations already prepared for <code>checkout</code> and <code>ledger</code> together. The server code stays unchanged. You review both differences.</p></div>
-</details>
-    </figcaption>
-  </figure>
-</section>
 <div class="tint">
   <section class="section wrap next">
-    <h2>Try the Backstage example</h2>
+    <h2>Try your first lookup</h2>
     <div class="actions">
       <a class="button" href="guide.html#new-server">Build a server <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
-      <a class="text-link" href="guide.html#change-access">Change access <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+      <a class="text-link" href="guide.html#without-an-agent">Write a tool by hand <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
     </div>
   </section>
 </div>
@@ -308,8 +285,8 @@
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Project">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/SKILL.md">Skill 0.1.5</a>
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/docs/DESIGN.md">Design 0.5</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.2.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Server template</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </nav>
