@@ -167,6 +167,7 @@
         <div>
           <code>https://endoflife.date/api/v1<wbr>/products/<wbr>kubernetes/<wbr>releases/<wbr>{version}</code>
           <p>The core sends any token only to the configured address. It waits up to 5 seconds. No redirects or retries.</p>
+          <p>A tool can start one local program instead. It gets fixed arguments and no shell. At the deadline it is stopped.</p>
         </div>
       </div>
       <div class="decisions after">
@@ -177,7 +178,7 @@
         <dt><code>UNAVAILABLE</code></dt>
         <dd>The API returned 404 or the data cannot answer the question. For example, the version does not match.</dd>
         <dt><code>SOURCE_ERROR</code></dt>
-        <dd>The request failed, timed out or returned unreadable JSON. The core also refuses a result that repeats the token.</dd>
+        <dd>The request or the program failed, timed out or returned something unreadable. The core also refuses a result that repeats the token.</dd>
         <dt><code>LIMIT_EXCEEDED</code></dt>
         <dd>The response or result is too large. The defaults are 256 KiB from the API and 4 KiB for the agent.</dd>
         <dt><code>TOOL_ERROR</code></dt>
@@ -191,7 +192,7 @@
         <div class="prose">
           <p>The agent calls <code>kubernetes_support</code> for version <code>1.33</code>. A bad input gets <code>INVALID_INPUT</code>. The server allows 60 calls in 60 seconds across all tools. Further calls get <code>RATE_LIMITED</code>. A value outside the allow list gets <code>NOT_ALLOWED</code>. This tool allows every valid version.</p>
           <p>A missing or unusable required token gives <code>NOT_CONFIGURED</code>. This lookup needs none. An input that cannot safely fit in the URL gives <code>INVALID_INPUT</code>. All these refusals happen before any request.</p>
-          <p>The core makes one HTTPS GET to the Kubernetes release address on endoflife.date. Any token goes only to the configured address. The deadline is 5 seconds, with no redirects or retries. A 404 or data that cannot answer the question gives <code>UNAVAILABLE</code>. A failed request, unreadable JSON or a result that repeats the token gives <code>SOURCE_ERROR</code>.</p>
+          <p>The core makes one HTTPS GET to the Kubernetes release address on endoflife.date. Any token goes only to the configured address. The deadline is 5 seconds, with no redirects or retries. A tool can start one local program instead, with fixed arguments and no shell, and it is stopped at the deadline. A 404 or data that cannot answer the question gives <code>UNAVAILABLE</code>. A failed request, unreadable JSON or a result that repeats the token gives <code>SOURCE_ERROR</code>.</p>
           <p>The tool selects fields from the JSON. If it fails or breaks its output rules, the agent gets <code>TOOL_ERROR</code>. A response or result over its size limit gives <code>LIMIT_EXCEEDED</code>. By default the core accepts 256 KiB from the API and returns up to 4 KiB. On success the agent receives only <code>version</code>, <code>supported</code> and <code>until</code>.</p>
         </div>
       </details>
@@ -285,7 +286,7 @@
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Project">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.2.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.3.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Server template</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>

@@ -36,7 +36,7 @@
     <div>
       <p class="eyebrow">Скіл для Claude Code і Codex</p>
       <h1>Створіть власний <em>MCP-сервер</em></h1>
-      <p>Скажіть своєму агентові, що ви хочете дізнаватися, і дайте документацію API. У короткій розмові ви вирішуєте, що інструмент може читати і що отримає агент.</p>
+      <p>Скажіть своєму агентові, що ви хочете дізнаватися. Дайте документацію API або назвіть програму на своєму комп’ютері. У короткій розмові ви вирішуєте, що інструмент може читати і що отримає агент.</p>
       <p>Vox Mechanica створює і перевіряє ваш сервер. Уже в наступній розмові агент може користуватися новим інструментом для читання.</p>
       <div class="actions">
         <a class="button" href="guide.html#new-server">Перейти до гайда <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
@@ -156,17 +156,17 @@
     <div>
       <p class="eyebrow">Межі</p>
       <h2>Чи підійде ваша задача?</h2>
-      <p class="intro">Чи може один HTTPS GET дати вам відповідь у форматі JSON?</p>
+      <p class="intro">Чи досить для відповіді одного HTTPS GET із JSON або однієї локальної програми?</p>
     </div>
     <dl class="rules">
       <dt>Сьогодні</dt>
-      <dd>Лише читання. Кожен виклик робить щонайбільше один GET. В один сервер можна додати інструменти для багатьох API, відкритих або з токеном.</dd>
+      <dd>Лише читання. Кожен виклик робить один GET або запускає одну локальну програму, наприклад <code>kubectl</code> чи <code>git</code>. В один сервер можна додати багато інструментів. API може бути відкритим або з токеном.</dd>
       <dt>Далі</dt>
-      <dd>Спочатку локальні команди, потім зміни, які ви підтверджуєте.</dd>
+      <dd>Зміни, які ви підтверджуєте.</dd>
       <dt>Чого він не вміє</dt>
       <dd>Записувати дані, робити кілька запитів за один виклик, входити через OAuth або обслуговувати інших користувачів мережею.</dd>
       <dt>Хто має доступ?</dt>
-      <dd>Кожен, хто запускає сервер, має однаковий доступ. Файл інструмента — це довірений код, який працює з вашими правами. Прочитайте його, перш ніж давати токен. Навіть дозволене поле може містити неправду або вказівки для агента.</dd>
+      <dd>Кожен, хто запускає сервер, має однаковий доступ. Файл інструмента — це довірений код, який працює з вашими правами. Прочитайте його, перш ніж давати токен. Ядро фіксує, як запускається локальна програма, але не може знати, що вона лише читає. Навіть дозволене поле може містити неправду або вказівки для агента.</dd>
     </dl>
   </div>
 </section>
@@ -199,7 +199,7 @@
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проєкт">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.2.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.3.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Шаблон сервера</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
