@@ -1,19 +1,13 @@
-/**
- * Writes the access card `ACCESS.md` next to `access.json`. Usage: `npm run card`.
- *
- * It only reads `access.json` and `api/operation.md`, and it writes no card
- * when one of them is not valid.
- */
+/** Writes the access card `ACCESS.md`. Usage: `npm run card`. */
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { accessCard } from './card.js';
-import { readContract } from './contract.js';
+import { accessCard } from './core/card.js';
+import { loadTools } from './core/tool.js';
 
 try {
-  const contract = readContract(new URL('../access.json', import.meta.url));
-  const operationDescription = readFileSync(new URL('../api/operation.md', import.meta.url), 'utf8');
-  writeFileSync(new URL('../ACCESS.md', import.meta.url), accessCard(contract, operationDescription));
-  console.log('ACCESS.md is written. Review its difference together with access.json.');
+  const { name } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { name: string };
+  writeFileSync(new URL('../ACCESS.md', import.meta.url), accessCard(name, await loadTools(new URL('./tools/', import.meta.url))));
+  console.log('ACCESS.md is written.');
 } catch (error) {
   console.error(`The card was not written. ${error instanceof Error ? error.message : 'Unexpected error.'}`);
   process.exitCode = 1;

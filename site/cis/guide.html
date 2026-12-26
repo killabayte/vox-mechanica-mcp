@@ -77,7 +77,7 @@
         <a href="#when-it-stops">Условия остановки</a>
       </div>
       <p>Нужны Claude Code или Codex, Node.js, npm и Git. Подготовьте документацию API вашего Backstage. В примере ниже она лежит в <code>docs/</code> в вашей папке.</p>
-      <p>В <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DEMONSTRATION.md">демонстрациях</a> были Claude Code 2.1.358 или Codex CLI 0.167.0 с Node.js 22.6.0 и npm 10.8.2 на macOS. Другие версии не пробовали.</p>
+      <p>В <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/docs/DEMONSTRATION.md">демонстрациях</a> были Claude Code 2.1.358 или Codex CLI 0.167.0 с Node.js 22.6.0 и npm 10.8.2 на macOS. Другие версии не пробовали.</p>
 
       <h3 id="clone"><span class="step-index">1</span>Получите репозиторий</h3>
       <p>Начните в папке, где будете запускать своего агента.</p>
@@ -88,7 +88,7 @@
         </div>
         <pre lang="en" tabindex="0" translate="no"><code data-source>git clone https://github.com/killabayte/vox-mechanica-mcp.git</code></pre>
       </div>
-      <p>Теперь у вас есть <code>vox-mechanica-mcp/</code>. Для следующего шага оставайтесь в своей начальной папке. Установщика нет. В <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica">папке скилла</a> лежат <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">инструкции</a> и <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md">шаблон проекта</a>.</p>
+      <p>Теперь у вас есть <code>vox-mechanica-mcp/</code>. Для следующего шага оставайтесь в своей начальной папке. Установщика нет. В <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/692673d/skills/vox-mechanica">папке скилла</a> лежат <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/SKILL.md">инструкции</a> и <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/template/README.md">шаблон проекта</a>.</p>
 
       <h3 id="install"><span class="step-index">2</span>Скопируйте скилл</h3>
       <p>Выберите команду для своего агента. Обе останавливаются, если скилл с таким названием уже есть. Ничего не перезаписывается. Чтобы обновить скилл, сами удалите свою копию и скопируйте его заново.</p>
@@ -125,7 +125,7 @@ test ! -e .agents/skills/vox-mechanica &amp;&amp; cp -R vox-mechanica-mcp/skills
         <pre lang="en" tabindex="0" translate="no"><code data-source>-c sandbox_mode=workspace-write
 -c sandbox_workspace_write.network_access=true</code></pre>
       </div>
-      <p>В <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DEMONSTRATION.md#the-same-scenario-with-codex">демонстрации с Codex</a> использовали <code>codex exec</code> без диалога в терминале. Интерактивную сессию Codex в терминале не пробовали.</p>
+      <p>В <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/docs/DEMONSTRATION.md#the-same-scenario-with-codex">демонстрации с Codex</a> использовали <code>codex exec</code> без диалога в терминале. Интерактивную сессию Codex в терминале не пробовали.</p>
 
       <h3 id="ask"><span class="step-index">3</span>Опишите задачу</h3>
       <p>Запустите агента в той же папке. Скажите ему, где искать документацию.</p>
@@ -139,7 +139,7 @@ test ! -e .agents/skills/vox-mechanica &amp;&amp; cp -R vox-mechanica-mcp/skills
       <p>Скилл читает документацию и проверяет, подходит ли задача. Он спрашивает только о том, что осталось нерешённым, по одному вопросу в сообщении. Он ждёт каждого ответа. Он никогда не просит токен.</p>
 
       <h3 id="decide"><span class="step-index">4</span>Решите, что агенту разрешено видеть</h3>
-      <p>В <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DEMONSTRATION.md">записанных разговорах</a> Claude Code взял два решения из запроса и задал три вопроса. Codex спросил ещё и о человеке как владельце — всего четыре вопроса.</p>
+      <p>В <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/docs/DEMONSTRATION.md">записанных разговорах</a> Claude Code взял два решения из запроса и задал три вопроса. Codex спросил ещё и о человеке как владельце — всего четыре вопроса.</p>
       <dl class="decisions-list">
         <dt>Какие сервисы?</dt>
         <dd>Дайте точные названия, каждое с причиной в одну строку. Этот список разрешённых — полный перечень сервисов, о которых агент может спрашивать. Ни поиска, ни шаблонов имён. Любое другое название получает отказ без запроса к каталогу.</dd>
@@ -255,7 +255,7 @@ npm run build</code></pre>
         <pre lang="en" tabindex="0" translate="no"><code data-source>node dist/main.js</code></pre>
       </div>
       <p>Держать сервер запущенным в терминале не нужно. MCP-хост сам запускает его как дочерний процесс. Команду запуска вы зарегистрируете на <a href="#register">шаге 8</a>. Сервер работает по MCP через стандартные потоки ввода и вывода (stdio). Запускайте <code>node</code> напрямую. Стандартный поток вывода несёт только протокол, а обёртка вроде npm-скрипта добавляет туда свои строки.</p>
-      <p>Если запуск не удался, сервер пишет причину в стандартный поток ошибок и завершается с кодом 1. Проверьте, не в этом ли дело: нет токена, некорректный контракт или адрес без HTTPS. Ошибки запуска перечислены в <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md#when-the-server-does-not-start">README проекта</a>.</p>
+      <p>Если запуск не удался, сервер пишет причину в стандартный поток ошибок и завершается с кодом 1. Проверьте, не в этом ли дело: нет токена, некорректный контракт или адрес без HTTPS. Ошибки запуска перечислены в <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/template/README.md#when-the-server-does-not-start">README проекта</a>.</p>
 
       <h3 id="register"><span class="step-index">8</span>Зарегистрируйте сервер в агенте</h3>
       <p>Ваш агент — это MCP-хост. Зарегистрируйте команду один раз в пользовательских настройках агента. Тогда инструмент станет доступен в каждом проекте, который вы открываете с этим агентом.</p>
@@ -287,7 +287,7 @@ env_vars = ["BACKSTAGE_TOKEN"]</code></pre>
       </div>
       <p>Чтобы убрать регистрацию, выполните <code>codex mcp remove payments-catalog</code>.</p>
       <p>Сначала зарегистрируйте сервер. Затем запустите агента из окружения, где есть <code>BACKSTAGE_TOKEN</code>, и попросите его вызвать <code>get_service_owner</code> для <code>checkout</code>.</p>
-      <p>Проверено с Claude Code 2.1.358 и Codex CLI 0.167.0. Для каждого агента создали отдельную папку конфигурации и в ней проверили регистрацию и удаление записи. С каждым агентом провели один разговор без интерактивного сеанса в терминале. Инструмент вернул владельца <code>checkout</code> и <code>NOT_ALLOWED</code> для <code>billing</code>. Для этих разговоров параметры сервера передали агентам через командную строку, добавив одну переменную для тестового сертификата. Загружает ли агент сохранённую запись во время разговора, не проверяли. Подробности — в <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/README.md#register-the-server-in-an-agent">README проекта</a>.</p>
+      <p>Проверено с Claude Code 2.1.358 и Codex CLI 0.167.0. Для каждого агента создали отдельную папку конфигурации и в ней проверили регистрацию и удаление записи. С каждым агентом провели один разговор без интерактивного сеанса в терминале. Инструмент вернул владельца <code>checkout</code> и <code>NOT_ALLOWED</code> для <code>billing</code>. Для этих разговоров параметры сервера передали агентам через командную строку, добавив одну переменную для тестового сертификата. Загружает ли агент сохранённую запись во время разговора, не проверяли. Подробности — в <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/template/README.md#register-the-server-in-an-agent">README проекта</a>.</p>
     </section>
 
     <section>
@@ -305,7 +305,7 @@ env_vars = ["BACKSTAGE_TOKEN"]</code></pre>
         <li><strong>Просмотр предложения.</strong> Вы видите, какие строки появятся в карточке или исчезнут из неё и какие отказы останутся без изменений. Скилл ждёт вашего «да».</li>
       </ol>
       <div class="paper">
-        <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/ACCESS.md">ACCESS.md</a><span>+1 строка</span></div>
+        <div class="paper-head"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h6"/></svg> <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/examples/backstage-owner/ACCESS.md">ACCESS.md</a><span>+1 строка</span></div>
         <pre lang="en" class="access diff" translate="no"><span class="row"><b> Purpose      </b>Routing incidents of payment services</span>
 <span class="row"><b> Services     </b>checkout — The on-call engineers handle checkout incidents</span>
 <span class="row added"><b>+             </b>ledger — The on-call engineers have taken responsibility for ledger</span>
@@ -321,7 +321,7 @@ env_vars = ["BACKSTAGE_TOKEN"]</code></pre>
 
     <section>
       <h2 id="without-an-agent">Без агента</h2>
-      <p>Чтобы вручную попробовать <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/examples/backstage-owner">эталонный проект</a>, возьмите шаблон и <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/access.json">контракт из примера</a>. Запустите это из корня клонированного репозитория.</p>
+      <p>Чтобы вручную попробовать <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/692673d/examples/backstage-owner">эталонный проект</a>, возьмите шаблон и <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/examples/backstage-owner/access.json">контракт из примера</a>. Запустите это из корня клонированного репозитория.</p>
       <div class="snippet">
         <div class="snippet-head">
           <span>Корень репозитория</span>
@@ -333,7 +333,7 @@ cp examples/backstage-owner/access.json "$project/access.json"
 (cd "$project" &amp;&amp; npm ci --ignore-scripts &amp;&amp; npm run card &amp;&amp; npm run check &amp;&amp; npm run check:sensitivity)
 cmp "$project/ACCESS.md" examples/backstage-owner/ACCESS.md</code></pre>
       </div>
-      <p>Команда создаёт временный проект и запускает обе проверки. Собранная карточка должна совпадать с <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/examples/backstage-owner/ACCESS.md">эталонной карточкой</a> байт в байт. Если они совпадают, <code>cmp</code> ничего не выводит.</p>
+      <p>Команда создаёт временный проект и запускает обе проверки. Собранная карточка должна совпадать с <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/examples/backstage-owner/ACCESS.md">эталонной карточкой</a> байт в байт. Если они совпадают, <code>cmp</code> ничего не выводит.</p>
     </section>
 
     <section>
@@ -350,8 +350,8 @@ cmp "$project/ACCESS.md" examples/backstage-owner/ACCESS.md</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проект">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скилл 0.1.5</a>
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/docs/DESIGN.md">Дизайн 0.5</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/SKILL.md">Скилл 0.1.5</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/docs/DESIGN.md">Дизайн 0.5</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </nav>

@@ -1,5 +1,7 @@
 # Vox Mechanica MCP · Competitors and what we take from them
 
+> **Historical.** This describes the version before 0.2.0 of the skill, which built one server for one Backstage operation. The present project is in the [README](../../README.md).
+
 **Checked on 24 December 2026.** The sources are the products' own documentation, READMEs and announcements. Where a fact comes from someone else's review, this is said next to it. We did not run the products. The market changes fast, so every fact has a link.
 
 ## In short

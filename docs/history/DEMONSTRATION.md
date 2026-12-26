@@ -1,8 +1,10 @@
 # The end-to-end demonstration of the first scenario
 
+> **Historical.** This describes the version before 0.2.0 of the skill, which built one server for one Backstage operation. The present project is in the [README](../../README.md).
+
 **25 December 2026 · one attempt · both conversations succeeded without correction**
 
-This is the record of the check that section 11 of the [design](DESIGN.md#11-when-the-first-version-is-done) asks for. Claude Code, with the skill [`vox-mechanica`](../skills/vox-mechanica/SKILL.md), prepared a server project from the request and the documentation of the scenario. In a new conversation it then added `ledger`. Both projects pass the check, and nothing was repaired by hand.
+This is the record of the check that section 11 of the [design](DESIGN.md#11-when-the-first-version-is-done) asks for. Claude Code, with the skill [`vox-mechanica`](https://github.com/killabayte/vox-mechanica-mcp/blob/692673d/skills/vox-mechanica/SKILL.md), prepared a server project from the request and the documentation of the scenario. In a new conversation it then added `ledger`. Both projects pass the check, and nothing was repaired by hand.
 
 ## What it does not show
 
@@ -89,7 +91,7 @@ The skill showed this difference of the card and waited:
 
 ## Differences from the contract written by hand
 
-The reference is [`examples/backstage-owner/`](../examples/backstage-owner/README.md), for run 1 without the entry of `ledger`.
+The reference is [`examples/backstage-owner/`](backstage-owner/README.md), for run 1 without the entry of `ledger`.
 
 | Field | Written by hand | Delivered | Where it came from |
 |---|---|---|---|
