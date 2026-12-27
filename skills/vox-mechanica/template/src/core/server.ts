@@ -5,6 +5,7 @@
  * Before the request of a change stands the question to the person.
  */
 
+import { isDeepStrictEqual } from 'node:util';
 import { CLIENT_CAPABILITIES_META_KEY, McpServer, fromJsonSchema } from '@modelcontextprotocol/server';
 import type { CallToolResult, ClientCapabilities, InputRequiredResult, JsonSchemaType, ServerContext, StandardSchemaWithJSON } from '@modelcontextprotocol/server';
 import type { z } from 'zod';
@@ -87,13 +88,8 @@ export function createServerFactory({ name, version, tools, variable, now, addre
   }
 
   /** One change. The first round asks the person. The second one comes with the answer and sends the request, or does not. */
-  async function change(tool: Tool, source: HttpWrite, input: Record<string, unknown>, context: ServerContext, questions: Questions, server: McpServer): Promise<CallToolResult | InputRequiredResult> {
-    const { mcpReq } = context;
-    // `null` is a name that no open question has: used, too old, or never given.
-    const question = mcpReq.requestState<Question | null>();
-    const isAnswer = question !== undefined || mcpReq.inputResponses !== undefined || mcpReq.droppedInputResponseKeys !== undefined;
-    if (isAnswer && !question) return failed('NOT_CONFIRMED');
-    if (!isAnswer && !admit()) return failed('RATE_LIMITED');
+  async function change(tool: Tool, source: HttpWrite, input: Record<string, unknown>, question: Question | undefined, mcpReq: ServerContext['mcpReq'], questions: Questions, server: McpServer): Promise<CallToolResult | InputRequiredResult> {
+    if (!question && !admit()) return failed('RATE_LIMITED');
     const refused = refusal(tool, input);
     if (refused !== undefined) return failed(refused);
     const secret = secretOf(tool);
@@ -106,6 +102,10 @@ export function createServerFactory({ name, version, tools, variable, now, addre
     if (!question) {
       const text = questionText(tool.name, source, operation);
       if (text === undefined) return failed('LIMIT_EXCEEDED');
+      if (secret !== undefined && text.includes(secret)) {
+        note(tool, 'the question would show the token');
+        return failed('INVALID_INPUT');
+      }
       if (!canAsk(mcpReq.envelope === undefined ? server.server.getClientCapabilities() : (mcpReq.envelope as Record<string, unknown>)[CLIENT_CAPABILITIES_META_KEY] as ClientCapabilities | undefined)) {
         note(tool, 'this host cannot show the question to the person');
         return failed('NOT_CONFIRMED');
@@ -147,7 +147,14 @@ export function createServerFactory({ name, version, tools, variable, now, addre
           outputSchema: reported<Record<string, unknown>>(tool.output, tool.outputJson, 'TOOL_ERROR'),
           annotations: source.kind === 'http-write' ? { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true } : { readOnlyHint: true, openWorldHint: true },
         },
-        async (input, context) => (source.kind === 'http-write' ? change(tool, source, input, context, questions, server) : look(tool, input)),
+        async (input, { mcpReq }) => {
+          // `null` is a name that no open question has: used, too old, or never given.
+          const question = mcpReq.requestState<Question | null>();
+          const isAnswer = question !== undefined || mcpReq.inputResponses !== undefined || mcpReq.droppedInputResponseKeys !== undefined;
+          // An answer without its question, or for a tool that asks nothing, does nothing.
+          if (isAnswer && (!question || source.kind !== 'http-write')) return failed('NOT_CONFIRMED');
+          return source.kind === 'http-write' ? change(tool, source, input, question ?? undefined, mcpReq, questions, server) : look(tool, input);
+        },
       );
     }
     return server;
@@ -156,27 +163,31 @@ export function createServerFactory({ name, version, tools, variable, now, addre
 
 /** The declared fields of the answer for the agent, or what is wrong with them. */
 function resultOf(tool: Tool, input: Record<string, unknown>, body: unknown, secret: string | undefined): CallToolResult | ErrorCode {
-  let value: unknown;
   try {
-    value = tool.run(input, body);
+    const value = tool.run(input, body);
+    if (value === null) return 'UNAVAILABLE';
+    const result = tool.output.safeParse(value);
+    if (!result.success) {
+      note(tool, `run returned what the output does not declare: ${result.error.issues.map((issue) => `${issue.code} at ${issue.path.join('.') || 'the top'}`).join(', ')}`);
+      return 'TOOL_ERROR';
+    }
+    // The SDK checks the data against the output once more, so that must change nothing and refuse nothing.
+    if (!isDeepStrictEqual(tool.output.safeParse(result.data).data, result.data)) {
+      note(tool, 'the output schema converts a value. Do this in run');
+      return 'TOOL_ERROR';
+    }
+    const text = JSON.stringify(result.data);
+    if (secret !== undefined && text.includes(JSON.stringify(secret).slice(1, -1))) {
+      note(tool, 'the answer repeats the token in a field of the result');
+      return 'SOURCE_ERROR';
+    }
+    if (Buffer.byteLength(text, 'utf8') > tool.limits.resultBytes) return 'LIMIT_EXCEEDED';
+    return { content: [{ type: 'text', text }], structuredContent: result.data };
   } catch (error) {
     // The message can quote the answer, so only the kind of the error is noted.
-    note(tool, `run stopped with ${error instanceof Error ? error.constructor.name : 'an error'}`);
+    note(tool, `run or the output schema stopped with ${error instanceof Error ? error.constructor.name : 'an error'}`);
     return 'TOOL_ERROR';
   }
-  if (value === null) return 'UNAVAILABLE';
-  const result = tool.output.safeParse(value);
-  if (!result.success) {
-    note(tool, `run returned what the output does not declare: ${result.error.issues.map((issue) => `${issue.code} at ${issue.path.join('.') || 'the top'}`).join(', ')}`);
-    return 'TOOL_ERROR';
-  }
-  const text = JSON.stringify(result.data);
-  if (secret !== undefined && text.includes(JSON.stringify(secret).slice(1, -1))) {
-    note(tool, 'the answer repeats the token in a field of the result');
-    return 'SOURCE_ERROR';
-  }
-  if (Buffer.byteLength(text, 'utf8') > tool.limits.resultBytes) return 'LIMIT_EXCEEDED';
-  return { content: [{ type: 'text', text }], structuredContent: result.data };
 }
 
 /** An error for the agent: a fixed code and what to do next. Nothing from the source and nothing from the input. */

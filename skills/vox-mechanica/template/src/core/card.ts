@@ -97,7 +97,7 @@ export function accessCard(server: string, tools: readonly Tool[]): string {
     '',
     'Built by `npm run card` from the files in `src/tools/`. Do not edit it by hand: the check compares it with a fresh build.',
     '',
-    `**For every tool.** One HTTPS request or one start of a local program for a call, no redirects and no retries. ${RATE_LIMIT_CALLS} calls in ${RATE_WINDOW_MS / 1000} seconds for the whole server. An input that is not valid or not allowed causes neither. Only the fields under "Agent receives" leave the server. Everyone who starts the server gets this access.`,
+    `**For every tool.** One HTTPS request or one start of a local program for a call, no redirects and no retries. ${RATE_LIMIT_CALLS} calls in ${RATE_WINDOW_MS / 1000} seconds for the whole server. An input that is not valid or not allowed causes neither. Of the answer from the API or the program the agent gets only the fields under "Agent receives". Everyone who starts the server gets this access.`,
     '',
     ...(tools.some((tool) => tool.source.kind === 'command')
       ? ['**Local programs** run with the rights of the person who starts the server. The core fixes which program starts and with which arguments. What the program then does, and which settings of yours it reads, is up to the program.', '']

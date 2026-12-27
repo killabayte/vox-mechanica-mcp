@@ -75,7 +75,7 @@ These protections are in the core. A tool file does not have to ask for them.
 | **Input** | A strict schema and an allow list. Anything else causes no request |
 | **Request** | One HTTPS GET to a fixed address. No redirects, no retries, a deadline and a size limit. A value from the agent takes exactly one encoded place |
 | **Local program** | One program with fixed arguments, without a shell. A value from the agent is one whole argument and never begins with `-`. The program gets only the variables that the card names, and at the deadline it is stopped with its process group |
-| **Change** | One POST, PUT or PATCH. Before it you see the complete request and say yes or no. It is sent once, exactly as shown, and never again by itself. Without a person who can answer, nothing is sent |
+| **Change** | One POST, PUT or PATCH. Before it you see the complete request and say yes or no. It is sent once, exactly as shown, and never again by itself. Without a valid yes nothing is sent |
 | **Token** | Only the name of an environment variable is written down. The value goes only to that address or program, never into a log, and a result that repeats it is refused |
 | **Output** | Only the declared fields, limited in size. Everything else that comes back stays in the server |
 | **Errors** | Ten fixed codes that tell the agent what to do and quote nothing |

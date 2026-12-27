@@ -16,6 +16,13 @@
       "requests": [{ "line": "POST https://api.github.invalid/repos/your-account/your-repository/issues", "body": { "title": "The build is slow" } }]
     },
     {
+      "name": "GitHub writes the name of the account with capital letters",
+      "input": { "owner": "your-account", "repo": "your-repository", "title": "The build is slow" },
+      "response": { "status": 201, "body": { "number": 45, "repository_url": "https://api.github.invalid/repos/Your-Account/your-repository" } },
+      "result": { "repository": "your-account/your-repository", "number": 45 },
+      "requests": [{ "line": "POST https://api.github.invalid/repos/your-account/your-repository/issues", "body": { "title": "The build is slow" } }]
+    },
+    {
       "name": "a repository that is not allowed",
       "input": { "owner": "your-account", "repo": "another", "title": "The build is slow" },
       "error": "NOT_ALLOWED",

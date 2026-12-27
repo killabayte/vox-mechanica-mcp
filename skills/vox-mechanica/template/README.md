@@ -36,9 +36,9 @@ args = ["<absolute path>/dist/main.js"]
 env_vars = ["NAME"]
 ```
 
-Start the agent where the variables are set. Use a token that can only read. When a later tool needs another variable, add its name to the registration too: the agent passes on only the variables named there.
+Start the agent where the variables are set. Use a token that can only read, and for a tool that changes something the narrowest permission to write, in that one place. When a later tool needs another variable, add its name to the registration too: the agent passes on only the variables named there.
 
-**A tool that changes something** asks you before every change. Use it in an interactive session. In a run without a person, such as `claude -p`, nobody can answer and nothing is changed. Codex needs an approval policy that lets such questions through, `on-request` for example, and `tool_timeout_sec = 300` in the entry gives you time to read.
+**A tool that changes something** asks for a yes before every change, and without a valid yes it sends nothing. The server cannot see who answered. So use it in an interactive session of an agent that you trust, without a hook or a setting that answers for you, and not in a run without a person. Codex needs an approval policy that lets such questions through, `on-request` for example, and `tool_timeout_sec = 300` in the entry gives you time to read.
 
 ## Add a tool
 

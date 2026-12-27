@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guide — Build your own MCP server with Vox Mechanica</title>
-  <meta name="description" content="Install the Vox Mechanica skill for Claude Code or Codex, build a read-only MCP server, then add a tool by conversation or by hand.">
+  <meta name="description" content="Install the Vox Mechanica skill for Claude Code or Codex, build an MCP server, then add a tool by conversation or by hand.">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="alternate" hreflang="en" href="guide.html">
   <link rel="alternate" hreflang="uk" href="uk/guide.html">
@@ -195,7 +195,7 @@
         <blockquote><p data-source>Use the vox-mechanica skill. My agent should be able to open an issue in our repository on GitHub.</p></blockquote>
       </div>
       <p>Before every change your agent shows you a question with the complete request: the method, the address and the whole body. Read it. If you agree, tick the box and accept. The server then sends exactly this request, once. If you decline, it sends nothing.</p>
-      <p><strong>Use an interactive session.</strong> In a run without a person, such as <code>claude -p</code>, nobody can answer, so nothing is changed. A hook or a setting of your agent can answer for you. Without one, every change waits for you.</p>
+      <p><strong>Use an interactive session.</strong> Without a valid yes the server sends nothing, but it can’t see who answered. Use an agent you trust, without a hook or a setting that answers for you. Don’t use such a tool in a run without a person.</p>
       <p>If the connection breaks after the request was sent, the agent gets <code>OUTCOME_UNKNOWN</code>. The change may have been made. Look at the destination before you ask for it again.</p>
       <p>The skill doesn’t build tools that delete, pay, change permissions, write to many people or deploy.</p>
     </section>
@@ -315,7 +315,7 @@ npm run check</code></pre>
       <h2 id="register">Use a token or a variable</h2>
       <div class="notice">
         <strong>Read the tool file and check the destination first.</strong>
-        <p>A tool file is trusted code. It runs with your rights. Use a read-only token. Keep its value out of the conversation, examples and registration.</p>
+        <p>A tool file is trusted code. It runs with your rights. Use a read-only token for a tool that reads. A tool that makes changes needs the narrowest write permission for that one place. Keep the token’s value out of the conversation, examples and registration.</p>
       </div>
       <p>In the tool’s <code>source</code>, name the environment variable that holds the token. The template’s <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/src/tools/get_service_owner.ts">service owner tool</a> uses <code>token: { env: 'BACKSTAGE_TOKEN' }</code>. Its <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/tests/tools/get_service_owner.json">examples</a> use <code>Bearer &lt;token&gt;</code> in the expected header. If you changed the tool, update the expected header in its examples and rerun <code>npm run card</code> and <code>npm run check</code> as in <a href="#review">step 3</a> before you register it.</p>
       <p>A local program can need a variable too, such as <code>KUBECONFIG</code>, even without a token. <code>ACCESS.md</code> names the variables in the “Token” row and, for a program, as “from the registration”. Set them all in the environment where you start the agent. The skill can register them with your approval. To do it yourself for this folder, use the entry for your agent below.</p>
@@ -361,7 +361,7 @@ env_vars = ["NAME"]</code></pre>
         <dt>Codex can’t see the server</dt>
         <dd>Codex reads <code>.codex/config.toml</code> only in a trusted folder. Check the folder and its trust setting, then start a new conversation there.</dd>
       </dl>
-      <a class="text-link" href="how-it-works.html#call">See all eight error codes <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+      <a class="text-link" href="how-it-works.html#call">See all ten error codes <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
     </section>
   </div>
 </div>

@@ -71,11 +71,11 @@ export class Questions {
 
 /** The complete text of the question, or `undefined` when it is too long to be read. It is never shortened. */
 export function questionText(tool: string, source: HttpWrite, { method, address, headers, body }: Operation): string | undefined {
-  const shown = Object.entries(headers).map(([header, value]) => `${header}: ${value}`).join('; ') || 'none';
+  const shown = Object.entries(headers).map(([header, value]) => `\n  ${header}: ${value}`).join('') || ' none';
   const token = source.token === undefined ? 'none' : `${source.token.env}, in the header ${source.token.header ?? 'Authorization'}`;
   const text = [
     `Confirm one change by ${tool}`,
-    `${method} ${address}\nHeaders: ${shown}\nToken: ${token}`,
+    `${method} ${address}\nHeaders:${shown}\nToken: ${token}`,
     `JSON body:\n${body}`,
     'Approve only if you have read the entire request and want this change.',
   ].join('\n\n');

@@ -88,7 +88,7 @@ export interface ToolDefinition<I extends z.ZodObject, O extends z.ZodObject> {
    */
   allow: 'any' | readonly Partial<z.output<I>>[];
   source: Source;
-  /** What the agent gets: a `z.strictObject` whose texts and lists have a largest size. Nothing else leaves the server. */
+  /** What the agent gets: a `z.strictObject` whose texts and lists have a largest size. Nothing else of the answer leaves the server. */
   output: O;
   limits?: Partial<Limits>;
   /**
@@ -153,7 +153,7 @@ export function defineTool<I extends z.ZodObject, O extends z.ZodObject>(definit
   const required = (inputJson['required'] ?? []) as string[];
   wrong.push(...(source.kind === 'command' ? commandProblems(source, inputJson) : httpProblems(source, fields, required)));
 
-  if (source.kind === 'http-write') wrong.push(...writeProblems(source, inputJson, allow === 'any'));
+  if (source.kind === 'http-write') wrong.push(...writeProblems(source, inputJson, allow as 'any' | readonly Record<string, unknown>[]));
 
   if (allow !== 'any') {
     must(allow.length > 0, "allow must list what is permitted, or say 'any'");
@@ -245,6 +245,8 @@ function httpProblems(source: HttpGet | HttpWrite, fields: Record<string, unknow
   }
   const reserved = source.kind === 'http-write' ? [...CORE_HEADERS, ...WRITE_HEADERS] : CORE_HEADERS;
   const tokenHeader = (source.token?.header ?? 'authorization').toLowerCase();
+  const names = Object.keys(source.headers ?? {}).map((header) => header.toLowerCase());
+  must(new Set(names).size === names.length, 'source.headers has the same header twice');
   for (const [header, value] of Object.entries(source.headers ?? {})) {
     must(HEADER_NAME.test(header), `source.headers has the name "${header}", which is not a header name`);
     must(![...reserved, tokenHeader].includes(header.toLowerCase()), `source.headers must not set ${header}: the core sets it`);
@@ -258,7 +260,7 @@ function httpProblems(source: HttpGet | HttpWrite, fields: Record<string, unknow
 }
 
 /** What is wrong with the method, the target or the body of a change. */
-function writeProblems(source: HttpWrite, input: Record<string, unknown>, allowsAny: boolean): string[] {
+function writeProblems(source: HttpWrite, input: Record<string, unknown>, allow: 'any' | readonly Record<string, unknown>[]): string[] {
   const wrong: string[] = [];
   const must = (holds: boolean, text: string): void => {
     if (!holds) wrong.push(text);
@@ -281,8 +283,9 @@ function writeProblems(source: HttpWrite, input: Record<string, unknown>, allows
   must(['POST', 'PUT', 'PATCH'].includes(source.method), "source.method must be 'POST', 'PUT' or 'PATCH'");
   must(typeof source.body === 'object' && source.body !== null, 'source.body must be an object');
   check(source.body, 'source.body');
-  const chosen = [...source.path.split('/'), ...Object.values(source.query ?? {})].some((part) => fieldOf(part) !== undefined);
-  must(!allowsAny || !chosen, "allow must list the permitted targets and not say 'any', because the input chooses a part of the address");
+  const chosen = [...source.path.split('/'), ...Object.values(source.query ?? {})].map(fieldOf).filter((field) => field !== undefined);
+  const isHeld = allow !== 'any' && allow.every((rule) => chosen.some((field) => field in rule));
+  must(chosen.length === 0 || isHeld, `allow must name the permitted targets in every rule, because the input chooses a part of the address: ${chosen.join(', ')}`);
   return wrong;
 }
 

@@ -43,7 +43,8 @@ export function prepare(source: HttpGet | HttpWrite, input: Record<string, unkno
   if (credential === undefined) return { failure: 'NOT_CONFIGURED', detail: 'the token cannot be sent in a header' };
   const address = addressFor(source, input);
   if (address === undefined) return { failure: 'INVALID_INPUT', detail: 'a value does not fit its place in the address' };
-  const headers = source.headers ?? {};
+  // A copy: a request that waits for its answer must not change with the definition.
+  const headers = { ...source.headers };
   if (source.kind === 'http-get') return { method: 'GET', address, headers, credential };
   if (token !== undefined && [...Object.values(input).map(String), JSON.stringify(source)].some((text) => text.includes(token))) {
     return { failure: 'INVALID_INPUT', detail: 'the request would show the token outside its header' };

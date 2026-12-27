@@ -149,6 +149,9 @@ test('nothing that the output does not declare leaves the server', async (t) => 
   assert.equal(await call({ run: () => null }, { id: 'a' }, { body }), 'UNAVAILABLE');
   assert.equal(log.mock.callCount(), 4);
   assert.ok(!JSON.stringify(log.mock.calls.map((entry) => entry.arguments)).includes('vox-secret'));
+  // A schema may tidy a value up, as long as the second look of the SDK finds nothing more to do.
+  assert.deepEqual(await call({ output: z.strictObject({ id: text.trim() }) }, { id: 'a' }, { body: { id: ' x ' } }), { id: 'x' });
+  assert.equal(await call({ output: z.strictObject({ id: text.transform((value) => value.length) }) }, { id: 'a' }, { body: { id: 'x' } }), 'TOOL_ERROR');
 });
 
 const onlyUnix = { skip: process.platform === 'win32' && 'local programs need macOS or Linux' };
@@ -225,7 +228,7 @@ function outcome({ result, error }) {
 /** A host that speaks the protocol itself, so that it can also answer wrongly. */
 async function host(changes, { time = () => 0, token = () => 'vox-secret', response = { status: 201, body: { id: 'x' } }, factory } = {}) {
   mock.prepare(response);
-  const tools = [writing(changes), { ...writing(changes), name: 'another' }].map(defineTool);
+  const tools = [writing(changes), { ...writing(changes), name: 'another' }, { ...good, name: 'reading' }].map(defineTool);
   const create = factory ?? createServerFactory({ name: 'test', version: '0', tools, variable: token, now: time, address: (reviewed) => mockAddress(mock.port, reviewed) });
   const [here, there] = InMemoryTransport.createLinkedPair();
   const connection = serveStdio(create, { transport: there });
@@ -289,6 +292,8 @@ test('an answer that does not fit its question sends nothing and uses the questi
     'another value': { arguments: { id: 'a', note: 'other' } },
     'another value that is not sent': { arguments: { id: 'a', note: 'n', unused: 'x' } },
     'another tool': { name: 'another' },
+    'a reading tool': { name: 'reading', arguments: { id: 'a' } },
+    'a refusal for a reading tool': (id) => ({ name: 'reading', arguments: { id: 'a' }, inputResponses: { [id]: { action: 'decline' } } }),
     'an input that is not valid': { arguments: { id: 7 } },
     'no answer': { inputResponses: undefined },
     'an empty answer': { inputResponses: {} },
@@ -311,12 +316,23 @@ test('an answer without its question sends nothing', async () => {
   const first = await host();
   const { id, answer } = await first.ask({ id: 'a' });
   const second = await host({}, { factory: first.factory });
-  for (const params of [{ requestState: 'made-up' }, { requestState: id }, {}]) {
+  for (const params of [{ requestState: 'made-up' }, { requestState: id }, {}, { name: 'reading', requestState: id }, { name: 'reading' }]) {
     assert.equal(outcome(await second.send({ arguments: { id: 'a' }, inputResponses: { [id]: YES }, ...params })), 'NOT_CONFIRMED');
   }
   assert.equal(mock.requests.length, 0);
   assert.deepEqual(await answer(), { id: 'x' });
   await Promise.all([first.close(), second.close()]);
+});
+
+test('the headers are shown one by one, and stay as they were shown', async () => {
+  const headers = { 'X-Note': 'a; X-Tenant: b', 'X-Tenant': 'test' };
+  const { ask, close } = await host(writeSource({ headers }));
+  const { message, answer } = await ask({ id: 'a' });
+  assert.ok(message.includes('\nHeaders:\n  X-Note: a; X-Tenant: b\n  X-Tenant: test\nToken: '), message);
+  headers['X-Tenant'] = 'production';
+  assert.equal(await answer(), 'NOT_CONFIRMED');
+  assert.equal(mock.requests.length, 0);
+  await close();
 });
 
 test('a late answer, another token or a cancelled call sends nothing', async (t) => {
@@ -362,6 +378,14 @@ test('a change that nobody could read, or that shows the token, is not asked for
   const long = await host(writeSource({ headers: { 'X-Long': 'x'.repeat(4000) } }));
   assert.equal(outcome(await long.send({ arguments: { id: 'a' } })), 'LIMIT_EXCEEDED');
   await long.close();
+  // In the address a space is written as `+`, so this value becomes the token only there.
+  const query = await host(writeSource({ query: { filter: '{note}' } }), { token: () => 'Ap+C98h1z' });
+  assert.equal(outcome(await query.send({ arguments: { id: 'a', note: 'Ap C98h1z' } })), 'INVALID_INPUT');
+  await query.close();
+  // And in JSON a quotation mark is written as `\"`, so this one is there only in the value.
+  const quoted = await host({}, { token: () => 'vox"secret' });
+  assert.equal(outcome(await quoted.send({ arguments: { id: 'a', note: 'my vox"secret' } })), 'INVALID_INPUT');
+  await quoted.close();
 });
 
 test('after the request nothing is reported as if no change had been made', async (t) => {
@@ -371,6 +395,9 @@ test('after the request nothing is reported as if no change had been made', asyn
     { run: () => { throw new Error('vox'); } },
     { run: () => ({ id: 'x'.repeat(21) }) },
     { run: () => ({ id: 'vox-secret' }) },
+    { output: z.strictObject({ id: text.transform((value) => new URL(value).pathname) }) },
+    { output: z.strictObject({ id: text.transform((value) => value.length) }) },
+    { output: z.strictObject({ id: text.refine(() => { throw new Error('vox'); }) }) },
     { limits: { resultBytes: 5 } },
     { limits: { responseBytes: 5 } },
   ];
@@ -454,6 +481,8 @@ test('a definition that is not safe is refused', () => {
     'a header with a line break': source({ headers: { 'X-Org-ID': 'a\nb' } }),
     'a change that deletes': writing(writeSource({ method: 'DELETE' })),
     'a change with a target of the agent': writing({ allow: 'any' }),
+    'a change with a rule that leaves the target open': writing({ allow: [{ id: 'a' }, { note: 'x' }] }),
+    'the same header twice': source({ headers: { 'X-Tenant': 'test', 'x-tenant': 'production' } }),
     'a change that is another method': writing(writeSource({ headers: { 'X-HTTP-Method-Override': 'DELETE' } })),
     'a token in a header of the body': writing(writeSource({ token: { env: 'A_TOKEN', header: 'Content-Type' } })),
     'a part of a value in the body': writing(writeSource({ body: { note: 'by {note}' } })),

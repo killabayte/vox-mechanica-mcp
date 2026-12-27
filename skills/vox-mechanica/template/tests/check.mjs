@@ -129,14 +129,19 @@ function startDifferences({ command, env }, wanted, index, token) {
 }
 
 /** How the question to the person differs from the change that the example expects. */
-function questionDifferences({ message, requestedSchema, mode = 'form' }, tool, { line, body }) {
-  const [, first, sent] = /^(Confirm one change by [^]+?)\n\nJSON body:\n([^]+)\n\nApprove only if you have read the entire request and want this change\.$/.exec(message) ?? [];
+function questionDifferences({ message, requestedSchema, mode = 'form' }, { name, source: { token } }, { line, body }, headers) {
+  const [, first, listed, credential, sent] = /^(Confirm one change by [^]+?)\nHeaders:([^]+?)\nToken: (.+)\n\nJSON body:\n([^]+)\n\nApprove only if you have read the entire request and want this change\.$/.exec(message) ?? [];
+  const tokenHeader = token?.header ?? 'Authorization';
+  const wanted = Object.entries(headers).map(([header, value]) => [header.toLowerCase(), value]).filter(([header]) => token === undefined || header !== tokenHeader.toLowerCase());
+  const listedHeaders = listed === ' none' ? [] : (listed ?? '').split('\n  ').slice(1).map((entry) => [entry.split(': ', 1)[0].toLowerCase(), entry.slice(entry.indexOf(': ') + 2)]);
   let shown;
   try {
     shown = JSON.parse(sent);
   } catch {}
   return [
-    ...(first?.startsWith(`Confirm one change by ${tool.name}\n\n${line}\nHeaders: `) ? [] : ['the question does not show the expected method and address']),
+    ...(first === `Confirm one change by ${name}\n\n${line}` ? [] : ['the question does not show the expected method and address']),
+    ...(isDeepStrictEqual(listedHeaders.sort(), wanted.sort()) ? [] : ['the question does not show the expected headers']),
+    ...(credential === (token === undefined ? 'none' : `${token.env}, in the header ${tokenHeader}`) ? [] : ['the question does not show which token is sent, and where']),
     ...(isDeepStrictEqual(shown, body) ? [] : ['the question does not show the expected body']),
     ...(isDeepStrictEqual(Object.keys(requestedSchema.properties), ['approve']) && requestedSchema.properties.approve.default === false && mode === 'form' ? [] : ['the question is not one box without a tick']),
   ];
@@ -167,6 +172,7 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
   let time = 0;
 
   let answer;
+  let differencesOf;
   const questions = [];
 
   async function withServer(setUp, use, elicitation = { form: {} }) {
@@ -182,9 +188,11 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
     const client = new Client({ name: 'vox-check', version: '1.0.0' }, { versionNegotiation: { mode }, capabilities: elicitation === null ? {} : { elicitation } });
     if (elicitation !== null) {
       client.setRequestHandler('elicitation/create', async ({ params }) => {
-        questions.push({ ...params, tooLate: mock.requests.length > 0 });
+        const differences = differencesOf(params);
+        questions.push({ ...params, differences, tooLate: mock.requests.length > 0 });
         if (answer === undefined) throw new Error('This form is broken.');
-        return answer;
+        // Nobody should say yes to a question that shows something else.
+        return differences.length > 0 ? { action: 'decline' } : answer;
       });
     }
     try {
@@ -205,6 +213,7 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
     mock.prepare(response ?? { status: 500 });
     questions.length = 0;
     answer = ANSWERS[confirm];
+    differencesOf = (params) => (shown === undefined ? [] : questionDifferences(params, tool, shown, headers));
     let result;
     try {
       result = await client.callTool({ name: tool.name, arguments: input }, { timeout: 10_000 });
@@ -213,7 +222,7 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
     if (writes(tool)) {
       const count = shown === undefined ? 0 : 1;
       if (questions.length !== count) found.push(`${questions.length} question(s) to the person instead of ${count}`);
-      else if (count === 1) found.push(...questionDifferences(questions[0], tool, shown));
+      else if (count === 1) found.push(...questions[0].differences);
       if (questions.some(({ tooLate }) => tooLate)) found.push('the request was sent before the answer of the person');
       if (JSON.stringify(questions).includes('vox-canary')) found.push('the question shows the token');
     } else if (questions.length > 0) found.push('a reading tool asked the person');

@@ -25,6 +25,8 @@ export default defineTool({
   output: z.strictObject({ repository: z.string().max(201), number: z.int().positive() }),
   run({ owner, repo }, body) {
     const made = issue.safeParse(body);
-    return made.success && made.data.repository_url === `${api}/repos/${owner}/${repo}` ? { repository: `${owner}/${repo}`, number: made.data.number } : null;
+    // For GitHub, capital and small letters in these names are the same.
+    const isThere = made.data?.repository_url.toLowerCase() === `${api}/repos/${owner}/${repo}`.toLowerCase();
+    return made.success && isThere ? { repository: `${owner}/${repo}`, number: made.data.number } : null;
   },
 });
