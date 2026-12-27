@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Гайд — создайте свой MCP-сервер с Vox Mechanica</title>
-  <meta name="description" content="Установите скилл Vox Mechanica для Claude Code или Codex, создайте MCP-сервер для чтения, а потом добавьте инструмент в разговоре или вручную.">
+  <meta name="description" content="Установите скилл Vox Mechanica для Claude Code или Codex, создайте MCP-сервер, а потом добавьте инструмент в разговоре или вручную.">
   <link rel="icon" type="image/svg+xml" href="../icon.svg">
   <link rel="alternate" hreflang="en" href="../guide.html">
   <link rel="alternate" hreflang="uk" href="../uk/guide.html">
@@ -73,6 +73,7 @@
     <a class="sub" href="#start">Задайте вопрос</a>
     <a href="#change-access">Добавить инструмент</a>
     <a href="#local-program">Локальная программа</a>
+    <a href="#change">Изменение с подтверждением</a>
     <a href="#without-an-agent">Инструмент вручную</a>
     <a href="#register">Токен или переменная</a>
     <a href="#remove">Удалить инструмент</a>
@@ -178,6 +179,21 @@
       </div>
       <p>Прежде чем что-то создать, скилл показывает вам полную команду. Проверьте, что она только читает и что кластер, репозиторий или папка те самые. Агент может только подставить значения, показанные в фигурных скобках. Проверьте, что ни одно из них не определяет, что делает команда.</p>
       <p>Программа работает с вашими правами и вашими настройками, например с вашим kubeconfig. Ядро не может знать, что именно она делает.</p>
+    </section>
+    <section>
+      <h2 id="change">Изменение с подтверждением</h2>
+      <p>Инструмент может и менять что-то через API: создать issue, добавить комментарий, изменить статус. Скажите, что и где.</p>
+      <div class="snippet prompt">
+        <div class="snippet-head">
+          <span>Сообщение агенту</span>
+          <button type="button" class="copy" hidden data-copy="Копировать" data-copied="Скопировано" data-manual="Выделено · скопируйте вручную"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копировать</span></button>
+        </div>
+        <blockquote><p data-source lang="en">Use the vox-mechanica skill. My agent should be able to open an issue in our repository on GitHub.</p></blockquote>
+      </div>
+      <p>Перед каждым изменением агент показывает вам вопрос с полным запросом: метод, адрес и всё содержимое. Прочитайте его. Если согласны, поставьте отметку и подтвердите. Тогда сервер отправляет именно этот запрос, один раз. Если вы откажетесь, он ничего не отправит.</p>
+      <p><strong>Работайте в интерактивной сессии.</strong> Без действительного согласия сервер ничего не отправляет, но он не видит, кто ответил. Пользуйтесь агентом, которому доверяете, без хуков и настроек, которые отвечают за вас. Не используйте такой инструмент в запусках без человека.</p>
+      <p>Если связь оборвалась после отправки, агент получает <code>OUTCOME_UNKNOWN</code>. Изменение могло произойти. Проверьте место назначения, прежде чем просить о нём снова.</p>
+      <p>Скилл не создаёт инструментов, которые удаляют, платят, меняют права доступа, пишут многим людям или развёртывают код.</p>
     </section>
     <section>
       <h2 id="without-an-agent">Инструмент вручную</h2>
@@ -295,7 +311,7 @@ npm run check</code></pre>
       <h2 id="register">Токен или переменная</h2>
       <div class="notice">
         <strong>Сначала прочитайте файл инструмента и проверьте адрес назначения.</strong>
-        <p>Файл инструмента — это доверенный код. Он работает с вашими правами. Возьмите токен только для чтения. Не вписывайте его значение в разговор, примеры или регистрацию.</p>
+        <p>Файл инструмента — это доверенный код. Он работает с вашими правами. Для инструмента, который читает, возьмите токен только для чтения. Инструменту, который меняет, нужно самое узкое разрешение на запись именно в этом месте. Не вписывайте значение токена в разговор, примеры или регистрацию.</p>
       </div>
       <p>В поле <code>source</code> инструмента назовите переменную окружения, где лежит токен. <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/src/tools/get_service_owner.ts">Инструмент о владельце сервиса</a> из шаблона содержит <code>token: { env: 'BACKSTAGE_TOKEN' }</code>. В его <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/tests/tools/get_service_owner.json">примерах</a> ожидаемый заголовок содержит <code>Bearer &lt;token&gt;</code>. Если вы изменили инструмент, обновите ожидаемый заголовок в его примерах и снова выполните <code>npm run card</code> и <code>npm run check</code>, как в <a href="#review">шаге 3</a>, прежде чем регистрировать сервер.</p>
       <p>Локальной программе тоже может быть нужна переменная, например <code>KUBECONFIG</code>, даже без токена. <code>ACCESS.md</code> называет переменные в строке «Token», а для программы ещё и после слов «from the registration». Задайте их все в окружении, где вы запускаете агента. Скилл может зарегистрировать их с вашего разрешения. Чтобы сделать это самостоятельно для этой папки, возьмите ниже запись для своего агента.</p>
@@ -341,7 +357,7 @@ env_vars = ["NAME"]</code></pre>
         <dt>Codex не видит сервер</dt>
         <dd>Codex читает <code>.codex/config.toml</code> только в доверенной папке. Проверьте папку и доверие к ней, потом начните там новый разговор.</dd>
       </dl>
-      <a class="text-link" href="how-it-works.html#call">Все восемь кодов ошибок <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
+      <a class="text-link" href="how-it-works.html#call">Все десять кодов ошибок <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
     </section>
   </div>
 </div>
@@ -350,7 +366,7 @@ env_vars = ["NAME"]</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проект">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скилл 0.3.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скилл 0.4.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Шаблон сервера</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>

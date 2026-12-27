@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Як це працює — Vox Mechanica MCP</title>
-  <meta name="description" content="Простежте шлях однієї задачі від розмови до самостійного сервера: коли ядро відхиляє виклик, що означають вісім помилок і як працює локальна перевірка.">
+  <meta name="description" content="Простежте шлях однієї задачі від розмови до самостійного сервера: коли ядро відхиляє виклик, що означають десять помилок і як працює локальна перевірка.">
   <link rel="icon" type="image/svg+xml" href="../icon.svg">
   <link rel="alternate" hreflang="en" href="../how-it-works.html">
   <link rel="alternate" hreflang="uk" href="../uk/how-it-works.html">
@@ -59,7 +59,7 @@
         <h3>Створення зі скілом</h3>
         <ol class="prep-flow">
           <li><strong>Опишіть, що треба дізнаватися</strong><span>Дайте документацію API.</span></li>
-          <li><strong>Перегляньте таблицю доступу</strong><span>Що може читати інструмент? Що може бачити агент?</span></li>
+          <li><strong>Перегляньте таблицю доступу</strong><span>Що інструмент може читати або змінювати? Що може бачити агент?</span></li>
           <li><strong>Дозвольте створення</strong><span>Агент спочатку пише приклади, потім інструмент.</span>
             <div class="outputs"><span>ACCESS.md</span><span>Локальна перевірка</span></div>
           </li>
@@ -95,7 +95,7 @@
       <details class="transcript">
         <summary>Прочитати діаграму як текст <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="prose">
-          <p>Ви описуєте задачу й даєте документацію API. Агент показує, що інструмент може читати і що він поверне. Після вашої згоди агент бере шаблон, пише приклади та інструмент, створює <code>ACCESS.md</code> і запускає перевірку.</p>
+          <p>Ви описуєте задачу й даєте документацію API. Агент показує, що інструмент може читати або змінювати і що він поверне. Після вашої згоди агент бере шаблон, пише приклади та інструмент, створює <code>ACCESS.md</code> і запускає перевірку.</p>
           <p>Ви вирішуєте, чи дозволити один справжній виклик і реєстрацію для цієї теки або для всіх тек. У новій розмові агент запускає ваш сервер і викликає інструмент, наприклад <code>kubernetes_support</code>. Сервер обмінюється повідомленнями за протоколом MCP через стандартні потоки введення й виведення. Він працює без моделі й без скіла.</p>
         </div>
       </details>
@@ -164,6 +164,7 @@
           <code>https://endoflife.date/api/v1<wbr>/products/<wbr>kubernetes/<wbr>releases/<wbr>{version}</code>
           <p>Ядро надсилає токен лише на вказану адресу. Воно чекає до 5 секунд. Без переспрямувань і повторів.</p>
           <p>Замість запиту інструмент може запустити одну локальну програму. Вона отримує задані аргументи, без командної оболонки. Коли час вичерпано, її зупиняють.</p>
+          <p>Перед <a href="guide.html#change">зміною</a> сервер питає вас. Без вашої згоди він нічого не надсилає.</p>
         </div>
       </div>
       <div class="decisions after">
@@ -179,6 +180,10 @@
         <dd>Відповідь або результат завеликі. Типові межі: 256 KiB від API і 4 KiB для агента.</dd>
         <dt><code>TOOL_ERROR</code></dt>
         <dd>Функція <code>run</code> інструмента зламалася або повернула дані поза правилами виводу.</dd>
+        <dt><code>NOT_CONFIRMED</code></dt>
+        <dd>Ніхто не погодився на зміну, або агент не може запитати. Нічого не надіслано.</dd>
+        <dt><code>OUTCOME_UNKNOWN</code></dt>
+        <dd>Зміну надіслано, але з відповіді не видно, що з нею сталося. Перевірте місце призначення. Повторно вона не надсилається.</dd>
       </dl>
       <div class="success"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></svg> <strong>У разі успіху повертаються лише</strong> <span><code>version</code>, <code>supported</code> і <code>until</code></span></div>
     </div>
@@ -282,7 +287,7 @@
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проєкт">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.3.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.4.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Шаблон сервера</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>

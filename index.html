@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vox Mechanica MCP — Build your own MCP server</title>
-  <meta name="description" content="Tell Claude Code or Codex what you want to look up. Vox Mechanica builds and checks a read-only MCP server for your task in a short conversation.">
+  <meta name="description" content="Tell Claude Code or Codex what you want to look up or change. Vox Mechanica builds and checks an MCP server for your task in a short conversation.">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="alternate" hreflang="en" href="index.html">
   <link rel="alternate" hreflang="uk" href="uk/index.html">
@@ -40,8 +40,8 @@
     <div>
       <p class="eyebrow">A skill for Claude Code and Codex</p>
       <h1>Build your own <em>MCP server</em></h1>
-      <p>Tell your agent what you want to look up. Share the API docs or name a program on your computer. In a short conversation, you decide what the tool may read and what the agent gets back.</p>
-      <p>Vox Mechanica builds and checks your server. Your agent can use the new read-only tool in the next conversation.</p>
+      <p>Tell your agent what you want to look up or change. Share the API docs or name a program on your computer. In a short conversation, you decide what the tool may do and what the agent gets back.</p>
+      <p>Vox Mechanica builds and checks your server. Your agent can use the new tool in the next conversation. It asks you before every change.</p>
       <div class="actions">
         <a class="button" href="guide.html#new-server">Start the guide <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
         <a class="text-link" href="how-it-works.html">How it works <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
@@ -143,7 +143,7 @@
     <li>
       <div>
         <h3><a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/template/ACCESS.md">ACCESS.md</a></h3>
-        <p>See what each tool may read and what the agent receives. Review changes to access in one file.</p>
+        <p>See what each tool may read or change and what the agent receives. Review changes to access in one file.</p>
       </div>
     </li>
     <li>
@@ -160,17 +160,17 @@
     <div>
       <p class="eyebrow">Scope</p>
       <h2>Will your task fit?</h2>
-      <p class="intro">Can one HTTPS GET with a JSON answer, or one local program, give you what you need?</p>
+      <p class="intro">Is one HTTPS request with a JSON answer, or one local program, enough for your task?</p>
     </div>
     <dl class="rules">
-      <dt>Today</dt>
-      <dd>Read only. Each call makes one GET or starts one local program, such as <code>kubectl</code> or <code>git</code>. You can add many tools to one server. An API can be public or require a token.</dd>
-      <dt>Next</dt>
-      <dd>Changes you confirm.</dd>
+      <dt>Reading</dt>
+      <dd>Each call makes one GET or starts one local program, such as <code>kubectl</code> or <code>git</code>. You can add many tools to one server. An API can be public or require a token.</dd>
+      <dt>Changes</dt>
+      <dd>One POST, PUT or PATCH, for example a new issue. <a href="guide.html#change">You see the complete request</a> and confirm it each time. It is sent once.</dd>
       <dt>What it can’t do</dt>
-      <dd>It can’t write data, make several requests in one call, sign in with OAuth or serve other users over a network.</dd>
+      <dd>It can’t delete data or make changes through a local program. It can’t make several requests in one call, sign in with OAuth or serve other users over a network.</dd>
       <dt>Who has access?</dt>
-      <dd>Everyone who starts the server has the same access. A tool file is trusted code that runs with your rights. Read it before you give it a token. The core fixes how a local program starts, but cannot know that it only reads. Even an allowed field can contain false information or instructions.</dd>
+      <dd>Everyone who starts the server has the same access. A tool file is trusted code that runs with your rights. Read it before you give it a token. The core fixes how a local program starts, but cannot know that it only reads. The question before a change goes to your agent, and a hook or a setting there can answer it for you. Even an allowed field can contain false information or instructions.</dd>
     </dl>
   </div>
 </section>
@@ -203,7 +203,7 @@
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Project">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.3.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.4.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Server template</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
