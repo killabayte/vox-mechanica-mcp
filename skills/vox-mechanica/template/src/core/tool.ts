@@ -284,7 +284,7 @@ function writeProblems(source: HttpWrite, input: Record<string, unknown>, allow:
   must(typeof source.body === 'object' && source.body !== null, 'source.body must be an object');
   check(source.body, 'source.body');
   const chosen = [...source.path.split('/'), ...Object.values(source.query ?? {})].map(fieldOf).filter((field) => field !== undefined);
-  const isHeld = allow !== 'any' && allow.every((rule) => chosen.some((field) => field in rule));
+  const isHeld = allow !== 'any' && allow.every((rule) => Object.keys(rule).some((field) => chosen.includes(field)));
   must(chosen.length === 0 || isHeld, `allow must name the permitted targets in every rule, because the input chooses a part of the address: ${chosen.join(', ')}`);
   return wrong;
 }

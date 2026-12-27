@@ -144,7 +144,7 @@ export function createServerFactory({ name, version, tools, variable, now, addre
         {
           description: tool.description,
           inputSchema: reported<Record<string, unknown>>(tool.input, tool.inputJson, `INVALID_INPUT. ${ERRORS.INVALID_INPUT}`),
-          outputSchema: reported<Record<string, unknown>>(tool.output, tool.outputJson, 'TOOL_ERROR'),
+          outputSchema: checked(tool.outputJson),
           annotations: source.kind === 'http-write' ? { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true } : { readOnlyHint: true, openWorldHint: true },
         },
         async (input, { mcpReq }) => {
@@ -171,7 +171,7 @@ function resultOf(tool: Tool, input: Record<string, unknown>, body: unknown, sec
       note(tool, `run returned what the output does not declare: ${result.error.issues.map((issue) => `${issue.code} at ${issue.path.join('.') || 'the top'}`).join(', ')}`);
       return 'TOOL_ERROR';
     }
-    // The SDK checks the data against the output once more, so that must change nothing and refuse nothing.
+    // The agent sees this schema and can check the data against it, so a second look must change nothing and refuse nothing.
     if (!isDeepStrictEqual(tool.output.safeParse(result.data).data, result.data)) {
       note(tool, 'the output schema converts a value. Do this in run');
       return 'TOOL_ERROR';
@@ -210,6 +210,12 @@ function rateLimiter(now: () => number, limit: number): () => boolean {
     admitted.push(time);
     return true;
   };
+}
+
+/** The reviewed JSON schema of a result. `resultOf` has checked the data, and a refusal after that could hide a change that was made. */
+function checked(json: Record<string, unknown>): StandardSchemaWithJSON<Record<string, unknown>, Record<string, unknown>> {
+  const standard = fromJsonSchema<Record<string, unknown>>(json as JsonSchemaType)['~standard'];
+  return { '~standard': { ...standard, validate: (value: unknown) => ({ value: value as Record<string, unknown> }) } };
 }
 
 /** The reviewed JSON schema for the client, and Zod for the validation. A mismatch gives one fixed sentence that quotes nothing. */

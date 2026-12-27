@@ -390,6 +390,8 @@ test('a change that nobody could read, or that shows the token, is not asked for
 
 test('after the request nothing is reported as if no change had been made', async (t) => {
   t.mock.method(console, 'error', () => {});
+  // It accepts every other time.
+  const sticky = /\d/g;
   const wrong = [
     { run: () => null },
     { run: () => { throw new Error('vox'); } },
@@ -399,6 +401,7 @@ test('after the request nothing is reported as if no change had been made', asyn
     { output: z.strictObject({ id: text.transform((value) => value.length) }) },
     { output: z.strictObject({ id: text.refine(() => { throw new Error('vox'); }) }) },
     { limits: { resultBytes: 5 } },
+    { run: () => ({ id: '4' }), output: z.strictObject({ id: text.refine((value) => sticky.test(value)) }) },
     { limits: { responseBytes: 5 } },
   ];
   for (const changes of wrong) {
@@ -407,6 +410,14 @@ test('after the request nothing is reported as if no change had been made', asyn
     assert.equal(mock.requests.length, 1);
     await close();
   }
+});
+
+test('nothing looks at the result again after the core has accepted it', async () => {
+  let looks = 0;
+  const { ask, close } = await host({ output: z.strictObject({ id: text.refine(() => ++looks < 3) }) });
+  assert.deepEqual(await (await ask({ id: 'a' })).answer(), { id: 'x' });
+  assert.equal(looks, 2);
+  await close();
 });
 
 test('a host of revision 2025-06-18 is asked too', async () => {
@@ -482,6 +493,7 @@ test('a definition that is not safe is refused', () => {
     'a change that deletes': writing(writeSource({ method: 'DELETE' })),
     'a change with a target of the agent': writing({ allow: 'any' }),
     'a change with a rule that leaves the target open': writing({ allow: [{ id: 'a' }, { note: 'x' }] }),
+    'a change with a rule that only inherits its target': writing({ allow: [Object.assign(Object.create({ id: 'a' }), { note: 'x' })] }),
     'the same header twice': source({ headers: { 'X-Tenant': 'test', 'x-tenant': 'production' } }),
     'a change that is another method': writing(writeSource({ headers: { 'X-HTTP-Method-Override': 'DELETE' } })),
     'a token in a header of the body': writing(writeSource({ token: { env: 'A_TOKEN', header: 'Content-Type' } })),

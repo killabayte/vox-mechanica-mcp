@@ -130,7 +130,7 @@ function startDifferences({ command, env }, wanted, index, token) {
 
 /** How the question to the person differs from the change that the example expects. */
 function questionDifferences({ message, requestedSchema, mode = 'form' }, { name, source: { token } }, { line, body }, headers) {
-  const [, first, listed, credential, sent] = /^(Confirm one change by [^]+?)\nHeaders:([^]+?)\nToken: (.+)\n\nJSON body:\n([^]+)\n\nApprove only if you have read the entire request and want this change\.$/.exec(message) ?? [];
+  const [, first, listed, credential, sent] = /^(Confirm one change by [^]+?)\nHeaders:( none|(?:\n {2}.+)+)\nToken: (.+)\n\nJSON body:\n([^]+)\n\nApprove only if you have read the entire request and want this change\.$/.exec(message) ?? [];
   const tokenHeader = token?.header ?? 'Authorization';
   const wanted = Object.entries(headers).map(([header, value]) => [header.toLowerCase(), value]).filter(([header]) => token === undefined || header !== tokenHeader.toLowerCase());
   const listedHeaders = listed === ' none' ? [] : (listed ?? '').split('\n  ').slice(1).map((entry) => [entry.split(': ', 1)[0].toLowerCase(), entry.slice(entry.indexOf(': ') + 2)]);
@@ -213,7 +213,7 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
     mock.prepare(response ?? { status: 500 });
     questions.length = 0;
     answer = ANSWERS[confirm];
-    differencesOf = (params) => (shown === undefined ? [] : questionDifferences(params, tool, shown, headers));
+    differencesOf = (params) => (shown === undefined ? ['the person was asked without need'] : questionDifferences(params, tool, shown, headers));
     let result;
     try {
       result = await client.callTool({ name: tool.name, arguments: input }, { timeout: 10_000 });
