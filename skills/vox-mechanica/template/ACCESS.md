@@ -2,9 +2,28 @@
 
 Built by `npm run card` from the files in `src/tools/`. Do not edit it by hand: the check compares it with a fresh build.
 
-**For every tool.** One HTTPS GET or one start of a local program for a call, no redirects and no retries. 60 calls in 60 seconds for the whole server. An input that is not valid or not allowed causes neither. Only the fields under "Agent receives" leave the server. Everyone who starts the server gets this access.
+**For every tool.** One HTTPS request or one start of a local program for a call, no redirects and no retries. 60 calls in 60 seconds for the whole server. An input that is not valid or not allowed causes neither. Of the answer from the API or the program the agent gets only the fields under "Agent receives". Everyone who starts the server gets this access.
 
 **Local programs** run with the rights of the person who starts the server. The core fixes which program starts and with which arguments. What the program then does, and which settings of yours it reads, is up to the program.
+
+**Changes** are made by the tools with a row "Changes". The other tools for an API only read, with GET.
+
+## `create_issue`
+
+Open an issue in the repository of the team. The person confirms every issue before it is sent.
+
+| | |
+|---|---|
+| **Changes** | `POST https://api.github.invalid/repos/{owner}/{repo}/issues` |
+| **Sends** | `{"title":"{title}","body":"{description}"}` |
+| **Header Accept** | `application/vnd.github+json` |
+| **Header X-GitHub-Api-Version** | `2026-03-10` |
+| **Token** | From `GITHUB_TOKEN` in the header `Authorization`, sent only to this address |
+| **Confirmation** | The server asks for confirmation before every change. It sends the request only after an affirmative answer. Your agent or a hook can answer without showing you the form. At most 2 questions in 60 seconds, each valid for 5 minutes and for one request |
+| **Allowed** | `owner` = `your-account` and `repo` = `your-repository` |
+| **Agent sends** | `owner`: text up to 100, pattern `^[A-Za-z0-9][A-Za-z0-9._-]*$`; `repo`: text up to 100, pattern `^[A-Za-z0-9][A-Za-z0-9._-]*$`; `title`: text up to 200, minLength `1`; `description` (optional): text up to 1500 |
+| **Agent receives** | `repository`: text up to 201; `number`: integer, exclusiveMinimum `0` |
+| **Limits** | 5 seconds, answer 256 KiB, result for the agent 4 KiB |
 
 ## `free_disk_space`
 

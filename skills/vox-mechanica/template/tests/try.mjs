@@ -15,6 +15,10 @@ if (tool === undefined) {
   console.error(`Name one of the tools: ${tools.map((entry) => entry.name).join(', ')}.`);
   process.exit(1);
 }
+if (tool.source.kind === 'http-write') {
+  console.error(`${name} changes something, so only an agent that can ask you runs it. Register the server and try it there.`);
+  process.exit(1);
+}
 const names = variablesOf(tool.source).filter((variable) => process.env[variable] !== undefined);
 const client = new Client({ name: 'vox-try', version: '1.0.0' });
 await client.connect(

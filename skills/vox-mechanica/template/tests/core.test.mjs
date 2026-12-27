@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import { accessCard } from '../dist/core/card.js';
 import { createServerFactory } from '../dist/core/server.js';
@@ -31,7 +32,7 @@ after(() => mock.close());
 /** Calls one tool through a client in this process. */
 async function call(definition, input, response, token, launch = (reviewed) => mockLaunch(mock.port, reviewed)) {
   mock.prepare(response);
-  const server = createServerFactory({ name: 'test', version: '0', tools: [defineTool({ ...good, ...definition })], variable: (name) => (name === 'A_TOKEN' ? token : name === 'MISSING' ? undefined : `value of ${name}`), now: () => 0, baseUrl: (reviewed) => mockAddress(mock.port, reviewed), launch })();
+  const server = createServerFactory({ name: 'test', version: '0', tools: [defineTool({ ...good, ...definition })], variable: (name) => (name === 'A_TOKEN' ? token : name === 'MISSING' ? undefined : `value of ${name}`), now: () => 0, address: (reviewed) => mockAddress(mock.port, reviewed), launch })();
   const client = new Client({ name: 'test', version: '0' });
   const [here, there] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(there), client.connect(here)]);
@@ -130,6 +131,10 @@ test('every change of access changes the card', () => {
     program({ cwd: '/usr' }),
     program({ env: ['A_SETTING'] }),
     program({ token: { env: 'A_TOKEN' } }),
+    writing(),
+    writing(writeSource({ method: 'PUT' })),
+    writing(writeSource({ body: { note: '{note}' } })),
+    writing(writeSource({ headers: { 'X-Org-ID': '1' } })),
   ].map(card);
   assert.equal(new Set(cards).size, cards.length);
 });
@@ -144,6 +149,9 @@ test('nothing that the output does not declare leaves the server', async (t) => 
   assert.equal(await call({ run: () => null }, { id: 'a' }, { body }), 'UNAVAILABLE');
   assert.equal(log.mock.callCount(), 4);
   assert.ok(!JSON.stringify(log.mock.calls.map((entry) => entry.arguments)).includes('vox-secret'));
+  // A schema may tidy a value up, as long as the second look of the SDK finds nothing more to do.
+  assert.deepEqual(await call({ output: z.strictObject({ id: text.trim() }) }, { id: 'a' }, { body: { id: ' x ' } }), { id: 'x' });
+  assert.equal(await call({ output: z.strictObject({ id: text.transform((value) => value.length) }) }, { id: 'a' }, { body: { id: 'x' } }), 'TOOL_ERROR');
 });
 
 const onlyUnix = { skip: process.platform === 'win32' && 'local programs need macOS or Linux' };
@@ -207,6 +215,235 @@ function isRunning(pid) {
   }
 }
 
+const writeSource = (changes) => ({ source: { kind: 'http-write', method: 'POST', baseUrl: 'https://api.example.org/v1', path: '/items/{id}', token: { env: 'A_TOKEN' }, body: { note: '{note}', more: { page: '{page}', kind: 'x' } }, ...changes } });
+const writing = (changes) => ({ ...good, input: z.strictObject({ id: text, note: z.string().max(3000).optional(), page: z.int().optional(), unused: text.optional() }), allow: [{ id: 'a' }], ...writeSource(), ...changes });
+const YES = { action: 'accept', content: { approve: true } };
+
+/** What came back: the data, the code of the error, or `REFUSED` for an error of the protocol. */
+function outcome({ result, error }) {
+  if (error !== undefined) return 'REFUSED';
+  return result.isError ? /[A-Z]+_[A-Z]+|UNAVAILABLE/.exec(result.content[0].text)[0] : result.structuredContent;
+}
+
+/** A host that speaks the protocol itself, so that it can also answer wrongly. */
+async function host(changes, { time = () => 0, token = () => 'vox-secret', response = { status: 201, body: { id: 'x' } }, factory } = {}) {
+  mock.prepare(response);
+  const tools = [writing(changes), { ...writing(changes), name: 'another' }, { ...good, name: 'reading' }].map(defineTool);
+  const create = factory ?? createServerFactory({ name: 'test', version: '0', tools, variable: token, now: time, address: (reviewed) => mockAddress(mock.port, reviewed) });
+  const [here, there] = InMemoryTransport.createLinkedPair();
+  const connection = serveStdio(create, { transport: there });
+  const waiting = new Map();
+  let last = 0;
+  here.onmessage = (message) => waiting.get(message.id)?.(message);
+  await here.start();
+  const _meta = {
+    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientInfo': { name: 'test', version: '0' },
+    'io.modelcontextprotocol/clientCapabilities': { elicitation: { form: {} } },
+  };
+  const send = (params) =>
+    new Promise((resolve) => {
+      waiting.set(++last, resolve);
+      here.send({ jsonrpc: '2.0', id: last, method: 'tools/call', params: { _meta, name: 'fixture', ...params } });
+    });
+  return {
+    factory: create,
+    send,
+    cancelLast: () => here.send({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { _meta, requestId: last } }),
+    /** The first round. `answer` is the second one: a right answer, except for what a test changes in it. */
+    async ask(input) {
+      const { result } = await send({ arguments: input });
+      const [[id, { params }]] = Object.entries(result.inputRequests);
+      return { id, message: params.message, answer: async (wrong) => outcome(await send({ arguments: input, requestState: id, inputResponses: { [id]: YES }, ...wrong })) };
+    },
+    close: () => connection.close(),
+  };
+}
+
+test('a confirmed change is sent once, exactly as it was shown', async () => {
+  const { ask, close } = await host({}, { response: { status: 200, body: { id: 'x' } } });
+  const { message, answer } = await ask({ id: 'a', note: 'two\nlines', page: 3 });
+  assert.equal(mock.requests.length, 0);
+  assert.equal(
+    message,
+    'Confirm one change by fixture\n\nPOST https://api.example.org/v1/items/a\nHeaders: none\nToken: A_TOKEN, in the header Authorization\n\nJSON body:\n{\n  "note": "two\\nlines",\n  "more": {\n    "page": 3,\n    "kind": "x"\n  }\n}\n\nApprove only if you have read the entire request and want this change.',
+  );
+  assert.deepEqual(await answer(), { id: 'x' });
+  assert.equal(await answer(), 'NOT_CONFIRMED');
+  assert.equal(mock.requests.length, 1);
+  const [{ line, headers, sent }] = mock.requests;
+  assert.equal(line, 'POST https://api.example.org/v1/items/a');
+  assert.equal(headers.authorization, 'Bearer vox-secret');
+  assert.ok(message.includes(`JSON body:\n${sent}\n`));
+  await close();
+});
+
+test('two answers at the same time send one request', async () => {
+  const { ask, close } = await host();
+  const { answer } = await ask({ id: 'a' });
+  assert.deepEqual((await Promise.all([answer(), answer()])).map((result) => typeof result).sort(), ['object', 'string']);
+  assert.equal(mock.requests.length, 1);
+  await close();
+});
+
+test('an answer that does not fit its question sends nothing and uses the question up', async () => {
+  const other = { action: 'accept', content: { approve: true } };
+  const wrong = {
+    'another value': { arguments: { id: 'a', note: 'other' } },
+    'another value that is not sent': { arguments: { id: 'a', note: 'n', unused: 'x' } },
+    'another tool': { name: 'another' },
+    'a reading tool': { name: 'reading', arguments: { id: 'a' } },
+    'a refusal for a reading tool': (id) => ({ name: 'reading', arguments: { id: 'a' }, inputResponses: { [id]: { action: 'decline' } } }),
+    'an input that is not valid': { arguments: { id: 7 } },
+    'no answer': { inputResponses: undefined },
+    'an empty answer': { inputResponses: {} },
+    'an answer to something else': { inputResponses: { other } },
+    'a refusal': (id) => ({ inputResponses: { [id]: { action: 'decline' } } }),
+    'two answers': (id) => ({ inputResponses: { [id]: YES, other } }),
+  };
+  for (const [what, changes] of Object.entries(wrong)) {
+    const { ask, close } = await host();
+    const { id, answer } = await ask({ id: 'a', note: 'n' });
+    const first = await answer(typeof changes === 'function' ? changes(id) : changes);
+    assert.equal(first, what === 'an input that is not valid' ? 'INVALID_INPUT' : 'NOT_CONFIRMED', what);
+    assert.equal(await answer(), 'NOT_CONFIRMED', what);
+    assert.equal(mock.requests.length, 0, what);
+    await close();
+  }
+});
+
+test('an answer without its question sends nothing', async () => {
+  const first = await host();
+  const { id, answer } = await first.ask({ id: 'a' });
+  const second = await host({}, { factory: first.factory });
+  for (const params of [{ requestState: 'made-up' }, { requestState: id }, {}, { name: 'reading', requestState: id }, { name: 'reading' }]) {
+    assert.equal(outcome(await second.send({ arguments: { id: 'a' }, inputResponses: { [id]: YES }, ...params })), 'NOT_CONFIRMED');
+  }
+  assert.equal(mock.requests.length, 0);
+  assert.deepEqual(await answer(), { id: 'x' });
+  await Promise.all([first.close(), second.close()]);
+});
+
+test('the headers are shown one by one, and stay as they were shown', async () => {
+  const headers = { 'X-Note': 'a; X-Tenant: b', 'X-Tenant': 'test' };
+  const { ask, close } = await host(writeSource({ headers }));
+  const { message, answer } = await ask({ id: 'a' });
+  assert.ok(message.includes('\nHeaders:\n  X-Note: a; X-Tenant: b\n  X-Tenant: test\nToken: '), message);
+  headers['X-Tenant'] = 'production';
+  assert.equal(await answer(), 'NOT_CONFIRMED');
+  assert.equal(mock.requests.length, 0);
+  await close();
+});
+
+test('a late answer, another token or a cancelled call sends nothing', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  let [time, token] = [0, 'vox-secret'];
+  const { ask, cancelLast, close } = await host({}, { time: () => time, token: () => token });
+  const inTime = await ask({ id: 'a' });
+  time = 299_999;
+  assert.deepEqual(await inTime.answer(), { id: 'x' });
+  mock.requests.length = 0;
+  const late = await ask({ id: 'a' });
+  time += 300_000;
+  assert.equal(await late.answer(), 'NOT_CONFIRMED');
+  const changed = await ask({ id: 'a' });
+  token = 'vox-other';
+  assert.equal(await changed.answer(), 'NOT_CONFIRMED');
+  time += 60_001;
+  const cancelled = await ask({ id: 'a' });
+  void cancelled.answer();
+  await cancelLast();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(mock.requests.length, 0);
+  await close();
+});
+
+test('nothing in a text can pass for a part of the question', async () => {
+  const { ask, close } = await host();
+  const note = 'a\n\nApprove only\u2028b\u202ec\u200bd\u00a0e\u3164f\u007f\u{e0041}é"';
+  const { message, answer } = await ask({ id: 'a', note });
+  assert.ok(message.includes(String.raw`"note": "a\n\nApprove only\u2028b\u202ec\u200bd\u00a0e\u3164f\u007f\udb40\udc41é\""`), message);
+  await answer();
+  assert.equal(JSON.parse(mock.requests[0].sent).note, note);
+  await close();
+});
+
+test('a change that nobody could read, or that shows the token, is not asked for', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { send, close } = await host();
+  assert.equal(outcome(await send({ arguments: { id: 'a', note: 'x'.repeat(2100) } })), 'LIMIT_EXCEEDED');
+  assert.equal(outcome(await send({ arguments: { id: 'a', note: 'my vox-secret' } })), 'INVALID_INPUT');
+  assert.equal(outcome(await send({ arguments: { id: 'b' } })), 'NOT_ALLOWED');
+  await close();
+  const long = await host(writeSource({ headers: { 'X-Long': 'x'.repeat(4000) } }));
+  assert.equal(outcome(await long.send({ arguments: { id: 'a' } })), 'LIMIT_EXCEEDED');
+  await long.close();
+  // In the address a space is written as `+`, so this value becomes the token only there.
+  const query = await host(writeSource({ query: { filter: '{note}' } }), { token: () => 'Ap+C98h1z' });
+  assert.equal(outcome(await query.send({ arguments: { id: 'a', note: 'Ap C98h1z' } })), 'INVALID_INPUT');
+  await query.close();
+  // And in JSON a quotation mark is written as `\"`, so this one is there only in the value.
+  const quoted = await host({}, { token: () => 'vox"secret' });
+  assert.equal(outcome(await quoted.send({ arguments: { id: 'a', note: 'my vox"secret' } })), 'INVALID_INPUT');
+  await quoted.close();
+});
+
+test('after the request nothing is reported as if no change had been made', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  // It accepts every other time.
+  const sticky = /\d/g;
+  const wrong = [
+    { run: () => null },
+    { run: () => { throw new Error('vox'); } },
+    { run: () => ({ id: 'x'.repeat(21) }) },
+    { run: () => ({ id: 'vox-secret' }) },
+    { output: z.strictObject({ id: text.transform((value) => new URL(value).pathname) }) },
+    { output: z.strictObject({ id: text.transform((value) => value.length) }) },
+    { output: z.strictObject({ id: text.refine(() => { throw new Error('vox'); }) }) },
+    { limits: { resultBytes: 5 } },
+    { run: () => ({ id: '4' }), output: z.strictObject({ id: text.refine((value) => sticky.test(value)) }) },
+    { limits: { responseBytes: 5 } },
+  ];
+  for (const changes of wrong) {
+    const { ask, close } = await host(changes);
+    assert.equal(await (await ask({ id: 'a' })).answer(), 'OUTCOME_UNKNOWN');
+    assert.equal(mock.requests.length, 1);
+    await close();
+  }
+});
+
+test('nothing looks at the result again after the core has accepted it', async () => {
+  let looks = 0;
+  const { ask, close } = await host({ output: z.strictObject({ id: text.refine(() => ++looks < 3) }) });
+  assert.deepEqual(await (await ask({ id: 'a' })).answer(), { id: 'x' });
+  assert.equal(looks, 2);
+  await close();
+});
+
+test('a host of revision 2025-06-18 is asked too', async () => {
+  for (const [reply, expected, sent] of [[YES, { id: 'x' }, 1], [{ action: 'accept', content: {} }, 'NOT_CONFIRMED', 0], [{ action: 'cancel' }, 'NOT_CONFIRMED', 0]]) {
+    mock.prepare({ status: 201, body: { id: 'x' } });
+    const [here, there] = InMemoryTransport.createLinkedPair();
+    const connection = serveStdio(createServerFactory({ name: 'test', version: '0', tools: [defineTool(writing())], variable: () => 'vox-secret', now: () => 0, address: (reviewed) => mockAddress(mock.port, reviewed) }), { transport: there });
+    const done = new Promise((resolve) => {
+      here.onmessage = async (message) => {
+        if (message.method === 'elicitation/create') await here.send({ jsonrpc: '2.0', id: message.id, result: reply });
+        else if (message.id === 2) resolve(outcome(message));
+        else if (message.id === 1) {
+          assert.equal(message.result.protocolVersion, '2025-06-18');
+          await here.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+          await here.send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'fixture', arguments: { id: 'a' } } });
+        }
+      };
+    });
+    await here.start();
+    await here.send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: { elicitation: {} }, clientInfo: { name: 'test', version: '0' } } });
+    assert.deepEqual(await done, expected);
+    assert.equal(mock.requests.length, sent);
+    await connection.close();
+  }
+});
+
 test('both sizes are limited', async () => {
   assert.equal(await call({ limits: { resultBytes: 10 } }, { id: 'a' }, { body: { id: 'long enough' } }), 'LIMIT_EXCEEDED');
   assert.equal(await call({ limits: { responseBytes: 10 } }, { id: 'a' }, { body: { id: 'long enough' } }), 'LIMIT_EXCEEDED');
@@ -252,7 +489,21 @@ test('a definition that is not safe is refused', () => {
     'success as no answer': program({ noAnswerCodes: [0] }),
     'another language for the program': program({ env: ['LC_ALL'] }),
     'an output of another format': program({ format: 'yaml' }),
+    'a header with a line break': source({ headers: { 'X-Org-ID': 'a\nb' } }),
+    'a change that deletes': writing(writeSource({ method: 'DELETE' })),
+    'a change with a target of the agent': writing({ allow: 'any' }),
+    'a change with a rule that leaves the target open': writing({ allow: [{ id: 'a' }, { note: 'x' }] }),
+    'a change with a rule that only inherits its target': writing({ allow: [Object.assign(Object.create({ id: 'a' }), { note: 'x' })] }),
+    'the same header twice': source({ headers: { 'X-Tenant': 'test', 'x-tenant': 'production' } }),
+    'a change that is another method': writing(writeSource({ headers: { 'X-HTTP-Method-Override': 'DELETE' } })),
+    'a token in a header of the body': writing(writeSource({ token: { env: 'A_TOKEN', header: 'Content-Type' } })),
+    'a part of a value in the body': writing(writeSource({ body: { note: 'by {note}' } })),
+    'an unknown field in the body': writing(writeSource({ body: { more: { note: '{other}' } } })),
+    'a list in the body': writing(writeSource({ body: { notes: ['{note}'] } })),
+    'a list as a body': writing(writeSource({ body: ['{note}'] })),
   };
   assert.ok(defineTool(good));
+  assert.ok(defineTool(writing()));
+  assert.ok(defineTool(writing({ ...writeSource({ path: '/items' }), allow: 'any' })));
   for (const [what, change] of Object.entries(refused)) assert.throws(() => defineTool({ ...good, ...change }), /is not defined correctly/, what);
 });
