@@ -1,0 +1,39 @@
+{
+  "headers": { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10", "Authorization": "Bearer <token>" },
+  "examples": [
+    {
+      "name": "an issue with a title and a description",
+      "input": { "owner": "your-account", "repo": "your-repository", "title": "The build is slow", "description": "It takes 20 minutes.\nLast month it took 5." },
+      "response": { "status": 201, "body": { "number": 42, "repository_url": "https://api.github.invalid/repos/your-account/your-repository", "title": "The build is slow", "user": { "login": "octocat" } } },
+      "result": { "repository": "your-account/your-repository", "number": 42 },
+      "requests": [{ "line": "POST https://api.github.invalid/repos/your-account/your-repository/issues", "body": { "title": "The build is slow", "body": "It takes 20 minutes.\nLast month it took 5." } }]
+    },
+    {
+      "name": "an issue with a title only",
+      "input": { "owner": "your-account", "repo": "your-repository", "title": "The build is slow" },
+      "response": { "status": 201, "body": { "number": 43, "repository_url": "https://api.github.invalid/repos/your-account/your-repository" } },
+      "result": { "repository": "your-account/your-repository", "number": 43 },
+      "requests": [{ "line": "POST https://api.github.invalid/repos/your-account/your-repository/issues", "body": { "title": "The build is slow" } }]
+    },
+    {
+      "name": "a repository that is not allowed",
+      "input": { "owner": "your-account", "repo": "another", "title": "The build is slow" },
+      "error": "NOT_ALLOWED",
+      "requests": []
+    },
+    {
+      "name": "the answer names another repository",
+      "input": { "owner": "your-account", "repo": "your-repository", "title": "The build is slow" },
+      "response": { "status": 201, "body": { "number": 44, "repository_url": "https://api.github.invalid/repos/your-account/another" } },
+      "error": "OUTCOME_UNKNOWN",
+      "requests": [{ "line": "POST https://api.github.invalid/repos/your-account/your-repository/issues", "body": { "title": "The build is slow" } }]
+    },
+    {
+      "name": "GitHub refuses the issue",
+      "input": { "owner": "your-account", "repo": "your-repository", "title": "The build is slow" },
+      "response": { "status": 422, "body": { "message": "Validation Failed" } },
+      "error": "SOURCE_ERROR",
+      "requests": [{ "line": "POST https://api.github.invalid/repos/your-account/your-repository/issues", "body": { "title": "The build is slow" } }]
+    }
+  ]
+}

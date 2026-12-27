@@ -11,7 +11,8 @@
  *   behaviour and not from the code. Nothing here works them out.
  * - What every tool must do is tried without examples: invalid inputs, a
  *   redirect, a failing, slow, oversized or unreadable answer, a missing variable,
- *   and the rate limit.
+ *   and the rate limit. For a change also a person who does not say yes, a host
+ *   that cannot ask, and that what the person sees is what is sent.
  * - `ACCESS.md` must be the card of the present definitions.
  *
  * Nothing in this file names a tool. A report says what differs and never
@@ -26,6 +27,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { accessCard } from '../dist/core/card.js';
+import { QUESTION_LIMIT } from '../dist/core/confirmation.js';
 import { ERRORS, RATE_LIMIT_CALLS, RATE_WINDOW_MS } from '../dist/core/server.js';
 import { loadTools } from '../dist/core/tool.js';
 import { FAKE_TOKEN, startMockApi } from './mock-api.mjs';
@@ -38,6 +40,18 @@ const NO_PROGRAMS = process.platform === 'win32';
 /** Headers that the core or the connection adds to every request. The examples do not repeat them. */
 const EVERY_REQUEST = { 'user-agent': 'vox-mechanica-mcp', 'accept-encoding': 'gzip', connection: 'close' };
 
+/** What the person can answer to the question before a change. */
+const ANSWERS = {
+  accept: { action: 'accept', content: { approve: true } },
+  decline: { action: 'decline' },
+  cancel: { action: 'cancel' },
+  'no tick': { action: 'accept', content: { approve: false } },
+  'an empty form': { action: 'accept', content: {} },
+  'a word instead of a tick': { action: 'accept', content: { approve: 'true' } },
+  'more than was asked': { action: 'accept', content: { approve: true, vox: 1 } },
+};
+
+const writes = (tool) => tool.source.kind === 'http-write';
 const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Reads the examples of one tool and names what is missing in them. */
@@ -59,9 +73,11 @@ function readExamples(tool, problem) {
     if (example.error !== undefined && !(example.error in ERRORS)) problem(`${file}: "${name}" expects an error that does not exist`);
     if (!Array.isArray(example.requests)) problem(`${file}: "${name}" does not list its requests`);
     else if (example.requests.length > 0 && example.response === undefined) problem(`${file}: "${name}" expects a request and has no response`);
+    else if (writes(tool) && !example.requests.every((request) => typeof request.line === 'string' && isRecord(request.body))) problem(`${file}: "${name}" must give the line and the body of its request`);
   }
   if (!examples.some((example) => example.result !== undefined)) problem(`${file} has no example with a result`);
-  if (!examples.some((example) => example.error === 'UNAVAILABLE')) problem(`${file} has no example of an answer that does not establish the result: UNAVAILABLE`);
+  const open = writes(tool) ? 'OUTCOME_UNKNOWN' : 'UNAVAILABLE';
+  if (!examples.some((example) => example.error === open)) problem(`${file} has no example of an answer that does not establish the result: ${open}`);
   if (tool.allow !== 'any' && !examples.some((example) => example.error === 'NOT_ALLOWED')) problem(`${file} has no example of an input that is not allowed: NOT_ALLOWED`);
   return { headers: data.headers ?? {}, examples };
 }
@@ -112,15 +128,32 @@ function startDifferences({ command, env }, wanted, index, token) {
   ];
 }
 
-/** How the recorded requests differ from the expected ones: number, method, complete address and every header. */
-function requestDifferences(requests, wanted, headers, token) {
+/** How the question to the person differs from the change that the example expects. */
+function questionDifferences({ message, requestedSchema, mode = 'form' }, tool, { line, body }) {
+  const [, first, sent] = /^(Confirm one change by [^]+?)\n\nJSON body:\n([^]+)\n\nApprove only if you have read the entire request and want this change\.$/.exec(message) ?? [];
+  let shown;
+  try {
+    shown = JSON.parse(sent);
+  } catch {}
+  return [
+    ...(first?.startsWith(`Confirm one change by ${tool.name}\n\n${line}\nHeaders: `) ? [] : ['the question does not show the expected method and address']),
+    ...(isDeepStrictEqual(shown, body) ? [] : ['the question does not show the expected body']),
+    ...(isDeepStrictEqual(Object.keys(requestedSchema.properties), ['approve']) && requestedSchema.properties.approve.default === false && mode === 'form' ? [] : ['the question is not one box without a tick']),
+  ];
+}
+
+/** How the recorded requests differ from the expected ones: number, method, complete address, every header and the body. */
+function requestDifferences(requests, wanted, headers, token, question) {
   if (requests.length !== wanted.length) return [`${requests.length} request(s) or start(s) instead of ${wanted.length}`];
   return requests.flatMap((request, index) => {
     if (request.command !== undefined) return startDifferences(request, wanted[index], index, token);
     const { host: _host, ...sent } = request.headers;
-    const expected = Object.fromEntries(Object.entries({ accept: 'application/json', ...headers }).map(([name, value]) => [name.toLowerCase(), value.replace('<token>', FAKE_TOKEN)]));
+    const { line = wanted[index], body } = wanted[index];
+    const written = body === undefined ? {} : { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(request.sent ?? '', 'utf8')) };
+    const expected = Object.fromEntries(Object.entries({ accept: 'application/json', ...headers, ...written }).map(([name, value]) => [name.toLowerCase(), value.replace('<token>', FAKE_TOKEN)]));
     return [
-      ...(request.line === wanted[index] ? [] : [`request ${index + 1} is not ${wanted[index]}`]),
+      ...(request.line === line ? [] : [`request ${index + 1} is not ${line}`]),
+      ...(body === undefined || question?.message.includes(`\n\nJSON body:\n${request.sent}\n\nApprove only`) ? [] : [`request ${index + 1} does not send exactly what the question showed`]),
       ...(isDeepStrictEqual(sent, { ...EVERY_REQUEST, ...expected }) ? [] : [`request ${index + 1} does not carry exactly the expected headers`]),
     ];
   });
@@ -133,7 +166,10 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
   const clockFile = join(directory, `clock-${revision}`);
   let time = 0;
 
-  async function withServer(setUp, use) {
+  let answer;
+  const questions = [];
+
+  async function withServer(setUp, use, elicitation = { form: {} }) {
     writeFileSync(clockFile, String(time));
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -143,7 +179,14 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
     });
     let output = '';
     transport.stderr?.on('data', (chunk) => (output += chunk));
-    const client = new Client({ name: 'vox-check', version: '1.0.0' }, { versionNegotiation: { mode } });
+    const client = new Client({ name: 'vox-check', version: '1.0.0' }, { versionNegotiation: { mode }, capabilities: elicitation === null ? {} : { elicitation } });
+    if (elicitation !== null) {
+      client.setRequestHandler('elicitation/create', async ({ params }) => {
+        questions.push({ ...params, tooLate: mock.requests.length > 0 });
+        if (answer === undefined) throw new Error('This form is broken.');
+        return answer;
+      });
+    }
     try {
       await client.connect(transport, { timeout: 10_000 });
       if (client.getNegotiatedProtocolVersion() !== revision) throw new Error(`the server did not accept protocol revision ${revision}`);
@@ -154,21 +197,41 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
   }
 
   /** One call: the response of the mock, the input, and what must come of it. */
-  async function call(client, tool, label, { response, input, requests, headers, ...want }) {
+  async function call(client, tool, label, { response, input, requests, headers, confirm = 'accept', shown = requests[0], ...want }) {
     // On Windows no program starts, so what would start one has only this answer.
     if (NO_PROGRAMS && tool.source.kind === 'command' && requests.length > 0) [requests, want] = [[], { sameMinute: want.sameMinute, error: 'NOT_CONFIGURED' }];
     // Every call has a minute of its own, so the rate limit does not take part here.
     if (want.sameMinute !== true) writeFileSync(clockFile, String((time += RATE_WINDOW_MS + 1)));
     mock.prepare(response ?? { status: 500 });
+    questions.length = 0;
+    answer = ANSWERS[confirm];
     let result;
     try {
       result = await client.callTool({ name: tool.name, arguments: input }, { timeout: 10_000 });
     } catch {}
-    const found = [...resultDifferences(result, want), ...requestDifferences(mock.requests, requests, headers, tool.source.token)];
+    const found = [...(want.noAnswer ? [] : resultDifferences(result, want)), ...requestDifferences(mock.requests, requests, headers, tool.source.token, questions[0])];
+    if (writes(tool)) {
+      const count = shown === undefined ? 0 : 1;
+      if (questions.length !== count) found.push(`${questions.length} question(s) to the person instead of ${count}`);
+      else if (count === 1) found.push(...questionDifferences(questions[0], tool, shown));
+      if (questions.some(({ tooLate }) => tooLate)) found.push('the request was sent before the answer of the person');
+      if (JSON.stringify(questions).includes('vox-canary')) found.push('the question shows the token');
+    } else if (questions.length > 0) found.push('a reading tool asked the person');
     if (JSON.stringify(result ?? '').includes('vox-canary')) found.push('the token or the text of a failed answer reached the agent');
     seen.calls++;
     seen.largest = Math.max(seen.largest, Buffer.byteLength(JSON.stringify(result ?? ''), 'utf8'));
     for (const text of found) problems.get(tool.name).push(`${label}: ${text}`);
+  }
+
+  const nextMinute = () => writeFileSync(clockFile, String((time += RATE_WINDOW_MS + 1)));
+
+  /** As many calls as a minute allows, and one more. */
+  async function tooManyCalls(client, tool, want) {
+    const { headers, examples } = examplesOf.get(tool.name);
+    const model = { ...examples.find((example) => example.result !== undefined), headers, sameMinute: true, ...want };
+    nextMinute();
+    for (let index = 0; index < RATE_LIMIT_CALLS; index++) await call(client, tool, `call ${index + 1} of a minute`, model);
+    await call(client, tool, 'a call over the rate limit', { input: model.input, requests: [], headers, sameMinute: true, error: 'RATE_LIMITED' });
   }
 
   try {
@@ -177,40 +240,71 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
       for (const tool of tools) {
         const definition = listed.find((entry) => entry.name === tool.name);
         const { headers, examples } = examplesOf.get(tool.name);
-        if (definition === undefined || definition.annotations?.readOnlyHint !== true) problems.get(tool.name).push('the server does not list it as a reading tool');
+        if (definition === undefined || definition.annotations?.readOnlyHint !== !writes(tool) || (writes(tool) && definition.annotations.destructiveHint !== true)) problems.get(tool.name).push('the server does not list it as what it is, a reading or a changing tool');
         for (const example of examples) await call(client, tool, `"${example.name}"`, { ...example, headers });
 
         const model = examples.find((example) => example.result !== undefined);
         const { input, requests } = model;
         const like = (response, want) => ({ input, requests, headers, response, ...want });
+        const failed = writes(tool) ? 'OUTCOME_UNKNOWN' : 'SOURCE_ERROR';
         for (const [label, invalid] of invalidInputs(definition?.inputSchema ?? {}, input)) {
           await call(client, tool, `an input with ${label}`, { input: invalid, requests: [], headers, error: 'INVALID_INPUT' });
+        }
+        if (writes(tool)) {
+          await call(client, tool, 'an input that confirms itself', { input: { ...input, approve: true }, requests: [], headers, error: 'INVALID_INPUT' });
+          for (const confirm of Object.keys(ANSWERS).slice(1)) {
+            await call(client, tool, `the answer "${confirm}"`, { ...like(model.response, { error: 'NOT_CONFIRMED' }), requests: [], shown: requests[0], confirm });
+          }
+          // Here the SDK ends the call, on one revision with an error of its own words.
+          await call(client, tool, 'a form that breaks', { ...like(model.response, { noAnswer: true }), requests: [], shown: requests[0], confirm: 'nothing' });
         }
         const cases = [
           ...(tool.source.kind === 'command'
             ? [['a program that fails', like({ text: PLANTED, exit: [3, 4, 5, 6].find((code) => !tool.source.noAnswerCodes?.includes(code)) }, { error: 'SOURCE_ERROR' })]]
             : [
-                ['a redirect', like({ status: 302, headers: { location: '/https/elsewhere.example/' } }, { error: 'SOURCE_ERROR' })],
-                ['the answer 404', like({ status: 404, body: {} }, { error: 'UNAVAILABLE' })],
-                ['the answer 500', like({ status: 500, body: { message: PLANTED } }, { error: 'SOURCE_ERROR' })],
+                ['a redirect', like({ status: 307, headers: { location: '/https/elsewhere.example/' } }, { error: failed })],
+                ['the answer 403', like({ status: 403, body: { message: PLANTED } }, { error: 'SOURCE_ERROR' })],
+                ['the answer 404', like({ status: 404, body: {} }, { error: writes(tool) ? 'SOURCE_ERROR' : 'UNAVAILABLE' })],
+                ['the answer 500', like({ status: 500, body: { message: PLANTED } }, { error: failed })],
+                ['a connection that breaks', like({ cut: true }, { error: failed })],
+                ...(writes(tool) ? [202, 204, 408, 409].map((status) => [`the answer ${status}`, like({ ...model.response, status }, { error: failed })]) : []),
               ]),
-          ...(tool.source.format === 'text' ? [] : [['an answer that is not JSON', like({ text: PLANTED }, { error: 'SOURCE_ERROR' })]]),
-          ['an answer that is too large', like({ text: ' '.repeat(tool.limits.responseBytes + 1) }, { error: 'LIMIT_EXCEEDED' })],
-          ['no answer in time', like({ hang: true }, { error: 'SOURCE_ERROR' })],
+          ...(tool.source.format === 'text' ? [] : [['an answer that is not JSON', like({ text: PLANTED }, { error: failed })]]),
+          ['an answer that is too large', like({ text: ' '.repeat(tool.limits.responseBytes + 1) }, { error: writes(tool) ? failed : 'LIMIT_EXCEEDED' })],
+          ['no answer in time', like({ hang: true }, { error: failed })],
         ];
         for (const [label, wanted] of cases) await call(client, tool, label, wanted);
       }
 
+      const changing = tools.find(writes);
+      if (changing !== undefined) {
+        const { headers, examples } = examplesOf.get(changing.name);
+        const { input, response, requests } = examples.find((example) => example.result !== undefined);
+        const again = { input, response, headers, requests: [], sameMinute: true };
+        nextMinute();
+        for (let index = 0; index < QUESTION_LIMIT; index++) await call(client, changing, `question ${index + 1} of a minute`, { ...again, shown: requests[0], confirm: 'decline', error: 'NOT_CONFIRMED' });
+        await call(client, changing, 'a question over its limit', { ...again, error: 'RATE_LIMITED' });
+      }
       // A request is quicker than a start of a program, and the limit is the same for both.
-      const first = tools.find((tool) => tool.source.kind === 'http-get') ?? tools[0];
-      const { headers, examples } = examplesOf.get(first.name);
-      const model = { ...examples.find((example) => example.result !== undefined), headers, sameMinute: true };
-      time += RATE_WINDOW_MS + 1;
-      writeFileSync(clockFile, String(time));
-      for (let index = 0; index < RATE_LIMIT_CALLS; index++) await call(client, first, `call ${index + 1} of a minute`, model);
-      await call(client, first, 'a call over the rate limit', { input: model.input, requests: [], headers, sameMinute: true, error: 'RATE_LIMITED' });
+      const reading = tools.find((tool) => tool.source.kind === 'http-get') ?? tools.find((tool) => !writes(tool));
+      if (reading !== undefined) await tooManyCalls(client, reading, {});
       if (errorOutput().includes('vox-canary')) throw new Error('the token or the text of a failed answer appears on standard error');
     });
+
+    for (const [what, elicitation] of tools.some(writes) ? [['a host that cannot ask', null], ['a host that can only open links', { url: {} }]] : []) {
+      const refused = { result: undefined, error: 'NOT_CONFIRMED', requests: [] };
+      await withServer(
+        true,
+        async (client) => {
+          for (const tool of tools.filter(writes)) {
+            const { headers, examples } = examplesOf.get(tool.name);
+            await call(client, tool, what, { ...examples.find((example) => example.result !== undefined), headers, ...refused });
+          }
+          if (tools.every(writes) && elicitation === null) await tooManyCalls(client, tools[0], refused);
+        },
+        elicitation,
+      );
+    }
 
     await withServer(false, async (client) => {
       for (const tool of tools) {

@@ -1,7 +1,7 @@
 /**
  * What a tool is. One file in `src/tools/` describes one tool with
  * `defineTool`: what the agent may send, which request or which program answers
- * it, and which fields the agent gets back. A definition that is not complete or
+ * it or makes the change, and which fields the agent gets back. A definition that is not complete or
  * not bounded stops the server before it serves a call.
  */
 
@@ -45,7 +45,21 @@ export interface Command {
   token?: { env: string };
 }
 
-export type Source = HttpGet | Command;
+/** The JSON body of a change: fixed values, and `{field}` for the whole value of a field, with its type. A field left out is not sent. */
+export type Body = { readonly [key: string]: string | number | boolean | null | Body };
+
+/**
+ * One HTTPS request that changes something. The core sends it once, and only
+ * after the person has confirmed exactly this request. The API must answer 200
+ * or 201 with JSON when the change is complete.
+ */
+export interface HttpWrite extends Omit<HttpGet, 'kind'> {
+  kind: 'http-write';
+  method: 'POST' | 'PUT' | 'PATCH';
+  body: Body;
+}
+
+export type Source = HttpGet | HttpWrite | Command;
 
 export interface Limits {
   /** The longest wait for the answer, in milliseconds. */
@@ -100,11 +114,16 @@ export interface Tool {
 
 /** Headers that belong to the core or to the connection. */
 const CORE_HEADERS = ['authorization', 'connection', 'content-length', 'cookie', 'host', 'transfer-encoding', 'accept-encoding', 'user-agent'];
+/** Further headers that a change must not set: what the body is, and what would turn the method into another one. */
+const WRITE_HEADERS = ['content-type', 'content-encoding', 'expect', 'x-http-method', 'x-http-method-override', 'x-method-override'];
 const HEADER_NAME = /^[A-Za-z0-9-]+$/;
+const HEADER_VALUE = /^[\t\x20-\x7e]+$/;
 const PLACEHOLDER = /^\{([A-Za-z][A-Za-z0-9_]*)\}$/;
 const VARIABLE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 /** Programs that run whatever they are given. A script of your own is a program by its absolute path. */
 const RUNNERS = ['sh', 'bash', 'dash', 'zsh', 'ksh', 'csh', 'tcsh', 'fish', 'cmd', 'powershell', 'pwsh', 'env', 'sudo', 'su', 'doas', 'xargs'];
+/** The types of a field that can be an argument or a value in a body. */
+const SINGLE = ['string', 'number', 'integer', 'boolean'];
 const LITERAL_SEGMENT = /^(?!\.{1,2}$)[A-Za-z0-9._~@:+,=-]+$/;
 
 /** The environment variables that a source needs. The person has to name them in the registration of the server. */
@@ -133,6 +152,8 @@ export function defineTool<I extends z.ZodObject, O extends z.ZodObject>(definit
   const fields = input.shape as Record<string, z.ZodType>;
   const required = (inputJson['required'] ?? []) as string[];
   wrong.push(...(source.kind === 'command' ? commandProblems(source, inputJson) : httpProblems(source, fields, required)));
+
+  if (source.kind === 'http-write') wrong.push(...writeProblems(source, inputJson, allow === 'any'));
 
   if (allow !== 'any') {
     must(allow.length > 0, "allow must list what is permitted, or say 'any'");
@@ -202,7 +223,7 @@ function unbounded(schema: unknown, place: string): string[] {
 }
 
 /** What is wrong with the address, the headers or the token of a request. */
-function httpProblems(source: HttpGet, fields: Record<string, unknown>, required: string[]): string[] {
+function httpProblems(source: HttpGet | HttpWrite, fields: Record<string, unknown>, required: string[]): string[] {
   const wrong: string[] = [];
   const must = (holds: boolean, text: string): void => {
     if (!holds) wrong.push(text);
@@ -222,15 +243,46 @@ function httpProblems(source: HttpGet, fields: Record<string, unknown>, required
     if (field === undefined) must(!/[{}]/.test(value), `source.query.${key} must be fixed text or one {field}`);
     else must(field in fields, `source.query.${key} uses {${field}}, which is not a field of the input`);
   }
+  const reserved = source.kind === 'http-write' ? [...CORE_HEADERS, ...WRITE_HEADERS] : CORE_HEADERS;
   const tokenHeader = (source.token?.header ?? 'authorization').toLowerCase();
-  for (const header of Object.keys(source.headers ?? {})) {
+  for (const [header, value] of Object.entries(source.headers ?? {})) {
     must(HEADER_NAME.test(header), `source.headers has the name "${header}", which is not a header name`);
-    must(![...CORE_HEADERS, tokenHeader].includes(header.toLowerCase()), `source.headers must not set ${header}: the core sets it`);
+    must(![...reserved, tokenHeader].includes(header.toLowerCase()), `source.headers must not set ${header}: the core sets it`);
+    must(HEADER_VALUE.test(value), `source.headers.${header} must be plain text`);
   }
   if (source.token !== undefined) {
     must(/^[A-Z][A-Z0-9_]*$/.test(source.token.env), 'source.token.env must be the name of an environment variable in capital letters');
-    must(HEADER_NAME.test(tokenHeader) && (tokenHeader === 'authorization' || !CORE_HEADERS.includes(tokenHeader)), 'source.token.header is not a header that can carry a token');
+    must(HEADER_NAME.test(tokenHeader) && (tokenHeader === 'authorization' || !reserved.includes(tokenHeader)), 'source.token.header is not a header that can carry a token');
   }
+  return wrong;
+}
+
+/** What is wrong with the method, the target or the body of a change. */
+function writeProblems(source: HttpWrite, input: Record<string, unknown>, allowsAny: boolean): string[] {
+  const wrong: string[] = [];
+  const must = (holds: boolean, text: string): void => {
+    if (!holds) wrong.push(text);
+  };
+  const fields = (input['properties'] ?? {}) as Record<string, Record<string, unknown>>;
+  const check = (node: unknown, place: string): void => {
+    if (typeof node === 'string') {
+      const field = fieldOf(node);
+      if (field === undefined) must(!/[{}]/.test(node), `${place} must be fixed text or one {field}`);
+      else must(SINGLE.includes(String(fields[field]?.['type'])), `${place} uses {${field}}, which is not a text, a number or a boolean of the input`);
+    } else if (typeof node === 'object' && node !== null && !Array.isArray(node)) {
+      for (const [key, value] of Object.entries(node)) {
+        must(/^[^\p{C}{}]+$/u.test(key), `${place} has a key that is not plain text`);
+        check(value, `${place}.${key}`);
+      }
+    } else {
+      must(node === null || typeof node === 'boolean' || Number.isFinite(node), `${place} must be a text, a number, a boolean, null or an object of these`);
+    }
+  };
+  must(['POST', 'PUT', 'PATCH'].includes(source.method), "source.method must be 'POST', 'PUT' or 'PATCH'");
+  must(typeof source.body === 'object' && source.body !== null, 'source.body must be an object');
+  check(source.body, 'source.body');
+  const chosen = [...source.path.split('/'), ...Object.values(source.query ?? {})].some((part) => fieldOf(part) !== undefined);
+  must(!allowsAny || !chosen, "allow must list the permitted targets and not say 'any', because the input chooses a part of the address");
   return wrong;
 }
 
@@ -253,7 +305,7 @@ function commandProblems(source: Command, input: Record<string, unknown>): strin
       must(!argument.includes('\0'), 'source.args has an argument with a zero byte');
     } else {
       must(required.includes(field), `source.args uses {${field}}, which is not a required field of the input`);
-      must(['string', 'number', 'integer', 'boolean'].includes(String(fields[field]?.['type'])), `source.args uses {${field}}, which is not a text, a number or a boolean`);
+      must(SINGLE.includes(String(fields[field]?.['type'])), `source.args uses {${field}}, which is not a text, a number or a boolean`);
     }
   }
   must(source.format === 'json' || source.format === 'text', "source.format must be 'json' or 'text'");

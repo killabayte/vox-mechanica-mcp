@@ -25,17 +25,17 @@ export async function startMockApi() {
   const requests = [];
   let prepared = { status: 500 };
   const server = createServer(async (request, response) => {
-    if (request.method === 'POST') {
-      let report = '';
-      for await (const chunk of request) report += chunk;
-      requests.push(JSON.parse(report));
+    let sent = '';
+    for await (const chunk of request) sent += chunk;
+    if (request.url === '/') {
+      requests.push(JSON.parse(sent));
       const { body, text = body === undefined ? '' : JSON.stringify(body), exit = 0 } = prepared;
       if (!prepared.hang) response.end(JSON.stringify({ text, exit }));
       return;
     }
-    requests.push({ line: `${request.method} ${request.url.slice(1).replace('/', '://')}`, headers: request.headers });
-    request.resume();
+    requests.push({ line: `${request.method} ${request.url.slice(1).replace('/', '://')}`, headers: request.headers, ...(request.method === 'GET' ? {} : { sent }) });
     if (prepared.hang) return;
+    if (prepared.cut) return request.socket.destroy();
     const text = prepared.text ?? (prepared.body === undefined ? '' : JSON.stringify(prepared.body));
     response.writeHead(prepared.status ?? 200, { 'content-type': 'application/json', ...prepared.headers });
     response.end(text);

@@ -73,6 +73,7 @@
     <a class="sub" href="#start">Поставте запитання</a>
     <a href="#change-access">Додати інструмент</a>
     <a href="#local-program">Локальна програма</a>
+    <a href="#change">Зміна з підтвердженням</a>
     <a href="#without-an-agent">Інструмент вручну</a>
     <a href="#register">Токен або змінна</a>
     <a href="#remove">Видалити інструмент</a>
@@ -178,6 +179,21 @@
       </div>
       <p>Перш ніж щось створити, скіл показує вам повну команду. Перевірте, що вона лише читає і що кластер, репозиторій або тека саме ті. Агент може лише підставити значення, показані у фігурних дужках. Перевірте, що жодне з них не визначає, що робить команда.</p>
       <p>Програма працює з вашими правами й вашими налаштуваннями, наприклад із вашим kubeconfig. Ядро не може знати, що саме вона робить.</p>
+    </section>
+    <section>
+      <h2 id="change">Зміна з підтвердженням</h2>
+      <p>Інструмент може й змінювати щось через API: створити issue, додати коментар, змінити статус. Скажіть, що і де.</p>
+      <div class="snippet prompt">
+        <div class="snippet-head">
+          <span>Повідомлення агентові</span>
+          <button type="button" class="copy" hidden data-copy="Копіювати" data-copied="Скопійовано" data-manual="Виділено · скопіюйте вручну"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Копіювати</span></button>
+        </div>
+        <blockquote><p data-source lang="en">Use the vox-mechanica skill. My agent should be able to open an issue in our repository on GitHub.</p></blockquote>
+      </div>
+      <p>Перед кожною зміною агент показує вам запитання з повним запитом: метод, адреса й увесь вміст. Прочитайте його. Якщо згодні, поставте позначку й підтвердьте. Тоді сервер надсилає саме цей запит, один раз. Якщо ви відмовитеся, він нічого не надішле.</p>
+      <p><strong>Працюйте в інтерактивній сесії.</strong> У запуску без людини, наприклад <code>claude -p</code>, відповісти нікому, тож нічого не змінюється. Хук або налаштування вашого агента може відповісти за вас. Якщо їх немає, кожна зміна чекає на вас.</p>
+      <p>Якщо зв’язок обірвався після надсилання, агент отримує <code>OUTCOME_UNKNOWN</code>. Зміна могла відбутися. Перевірте місце призначення, перш ніж просити про неї знову.</p>
+      <p>Скіл не створює інструментів, які видаляють, платять, змінюють права доступу, пишуть багатьом людям або розгортають код.</p>
     </section>
     <section>
       <h2 id="without-an-agent">Інструмент вручну</h2>
@@ -350,7 +366,7 @@ env_vars = ["NAME"]</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="../icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Проєкт">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.3.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Скіл 0.4.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Шаблон сервера</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>

@@ -2,7 +2,7 @@
 
 *Describe it. Forge it. Own it.*
 
-**Tell your agent what it should be able to find out, and get your own MCP server for it.** Vox Mechanica is a skill for Claude Code and Codex, and a server template behind it. You answer a few questions about access. The skill writes one short file for your task. Everything that is the same for every server is already there: the protocol, input checks, an allow list, limits, the handling of the token, and a check that needs neither.
+**Tell your agent what it should be able to find out or change, and get your own MCP server for it.** Vox Mechanica is a skill for Claude Code and Codex, and a server template behind it. You answer a few questions about access. The skill writes one short file for your task. Everything that is the same for every server is already there: the protocol, input checks, an allow list, limits, the handling of the token, and a check that needs neither.
 
 ## Your first server
 
@@ -25,6 +25,8 @@ mkdir -p .agents/skills && cp -R vox-mechanica-mcp/skills/vox-mechanica .agents/
 > Use the vox-mechanica skill. My agent should be able to find out until when a Kubernetes version is supported. The API: https://endoflife.date/docs/api/v1/
 
 > Use the vox-mechanica skill. My agent should be able to see how many replicas of a deployment are ready in our staging cluster. Use kubectl.
+
+> Use the vox-mechanica skill. My agent should be able to open an issue in our repository on GitHub.
 
 **3. Answer at most five questions.** What may it access, what may the agent see, may I create the project, where should I register it. The skill reads the documentation itself and never asks for the value of a token.
 
@@ -60,9 +62,9 @@ export default defineTool({
 {"version":"1.33","supported":false,"until":"2026-06-28"}
 ```
 
-The second file holds examples: what must come back, and which requests must be made. `npm run check` tries every tool against a mock, without a token, without the network and without starting a real program. `ACCESS.md` says in plain words what each tool may read, so a change of access is a difference that you can review.
+The second file holds examples: what must come back, and which requests must be made. `npm run check` tries every tool against a mock, without a token, without the network and without starting a real program. `ACCESS.md` says in plain words what each tool may read or change, so a change of access is a difference that you can review.
 
-You can also write the two files by hand. The [template](skills/vox-mechanica/template) is a working server with three example tools, a public API, one with a token and a local program, and its [README](skills/vox-mechanica/template/README.md) says how.
+You can also write the two files by hand. The [template](skills/vox-mechanica/template) is a working server with four example tools, a public API, one with a token, a local program and a change that you confirm, and its [README](skills/vox-mechanica/template/README.md) says how.
 
 ## Safe by default
 
@@ -73,19 +75,19 @@ These protections are in the core. A tool file does not have to ask for them.
 | **Input** | A strict schema and an allow list. Anything else causes no request |
 | **Request** | One HTTPS GET to a fixed address. No redirects, no retries, a deadline and a size limit. A value from the agent takes exactly one encoded place |
 | **Local program** | One program with fixed arguments, without a shell. A value from the agent is one whole argument and never begins with `-`. The program gets only the variables that the card names, and at the deadline it is stopped with its process group |
+| **Change** | One POST, PUT or PATCH. Before it you see the complete request and say yes or no. It is sent once, exactly as shown, and never again by itself. Without a person who can answer, nothing is sent |
 | **Token** | Only the name of an environment variable is written down. The value goes only to that address or program, never into a log, and a result that repeats it is refused |
 | **Output** | Only the declared fields, limited in size. Everything else that comes back stays in the server |
-| **Errors** | Eight fixed codes that tell the agent what to do and quote nothing |
+| **Errors** | Ten fixed codes that tell the agent what to do and quote nothing |
 
-**What this does not do.** A tool file is code that runs with your rights: read it before you give it a real token. A local program runs with your rights too, and the core cannot know that it only reads: the skill shows you the complete command before it builds anything. A permitted text can still hold a lie or an instruction. The check shows the behaviour on examples and proves nothing beyond them. Everyone who starts the server gets the same access.
+**What this does not do.** A tool file is code that runs with your rights: read it before you give it a real token. A local program runs with your rights too, and the core cannot know that it only reads: the skill shows you the complete command before it builds anything. The question before a change goes to your agent, and the server cannot see whether it was shown to you: a hook or a setting can answer it. A permitted text can still hold a lie or an instruction. The check shows the behaviour on examples and proves nothing beyond them. Everyone who starts the server gets the same access.
 
 ## What it can build today
 
 | | |
 |---|---|
-| **Yes** | Tools that read from an HTTP API which answers a GET with JSON, public or with a token, or from a local program on macOS or Linux. Many tools in one server |
-| **Next** | Changes that you confirm |
-| **No** | Several requests or programs in one call, OAuth sign-in, a server shared over a network |
+| **Yes** | Tools that read from an HTTP API which answers a GET with JSON, public or with a token, or from a local program on macOS or Linux. Tools that make one change through an HTTP API after you have confirmed it. Many tools in one server |
+| **No** | Deleting, payments, permissions and other changes that cannot be corrected, changes through a local program, several requests or programs in one call, OAuth sign-in, a server shared over a network |
 
 The server speaks MCP over standard input and output, and its check runs on protocol revisions 2026-07-28 and 2025-11-25. The language is TypeScript. It was tried on macOS.
 

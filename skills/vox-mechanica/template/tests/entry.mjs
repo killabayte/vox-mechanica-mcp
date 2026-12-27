@@ -21,7 +21,7 @@ serveStdio(
     tools,
     variable: (name) => (VOX_TEST_SETUP !== 'yes' ? undefined : tokens.has(name) ? FAKE_TOKEN : `value of ${name}`),
     now: () => Number(readFileSync(VOX_TEST_CLOCK, 'utf8')),
-    baseUrl: (reviewed) => mockAddress(VOX_TEST_PORT, reviewed),
+    address: (reviewed) => mockAddress(VOX_TEST_PORT, reviewed),
     launch: (reviewed) => mockLaunch(VOX_TEST_PORT, reviewed),
   }),
 );

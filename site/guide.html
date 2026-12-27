@@ -77,6 +77,7 @@
     <a class="sub" href="#start">Ask your question</a>
     <a href="#change-access">Add a tool</a>
     <a href="#local-program">Use a local program</a>
+    <a href="#change">Make a change you confirm</a>
     <a href="#without-an-agent">Write a tool by hand</a>
     <a href="#register">Use a token or a variable</a>
     <a href="#remove">Remove a tool</a>
@@ -182,6 +183,21 @@
       </div>
       <p>The skill shows you the complete command before it builds anything. Check that it only reads, and that the cluster, repository or folder is the right one. The agent can only fill in the values shown in braces. Check that none of them chooses what the command does.</p>
       <p>The program runs with your rights and uses your settings, such as your kubeconfig. The core can’t know what it does.</p>
+    </section>
+    <section>
+      <h2 id="change">Make a change you confirm</h2>
+      <p>A tool can also change something through an API: open an issue, add a comment, set a status. Say what and where.</p>
+      <div class="snippet prompt">
+        <div class="snippet-head">
+          <span>Message to the agent</span>
+          <button type="button" class="copy" hidden data-copy="Copy" data-copied="Copied" data-manual="Selected · copy manually"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg> <span aria-live="polite">Copy</span></button>
+        </div>
+        <blockquote><p data-source>Use the vox-mechanica skill. My agent should be able to open an issue in our repository on GitHub.</p></blockquote>
+      </div>
+      <p>Before every change your agent shows you a question with the complete request: the method, the address and the whole body. Read it. If you agree, tick the box and accept. The server then sends exactly this request, once. If you decline, it sends nothing.</p>
+      <p><strong>Use an interactive session.</strong> In a run without a person, such as <code>claude -p</code>, nobody can answer, so nothing is changed. A hook or a setting of your agent can answer for you. Without one, every change waits for you.</p>
+      <p>If the connection breaks after the request was sent, the agent gets <code>OUTCOME_UNKNOWN</code>. The change may have been made. Look at the destination before you ask for it again.</p>
+      <p>The skill doesn’t build tools that delete, pay, change permissions, write to many people or deploy.</p>
     </section>
     <section>
       <h2 id="without-an-agent">Write a tool by hand</h2>
@@ -354,7 +370,7 @@ env_vars = ["NAME"]</code></pre>
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Project">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.3.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.4.0</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Server template</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
