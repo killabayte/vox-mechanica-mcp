@@ -89,7 +89,7 @@ These protections are in the core. A tool file does not have to ask for them.
 | **Yes** | Tools that read from an HTTP API which answers a GET with JSON, public or with a token, or from a local program on macOS or Linux. Tools that make one change through an HTTP API after you have confirmed it. Many tools in one server |
 | **No** | Deleting, payments, permissions and other changes that cannot be corrected, changes through a local program, several requests or programs in one call, OAuth sign-in, a server shared over a network |
 
-The server speaks MCP over standard input and output, and its check runs on protocol revisions 2026-07-28 and 2025-11-25. The language is TypeScript. It was tried on macOS.
+The server speaks MCP over standard input and output, and its check runs on protocol revisions 2026-07-28, 2025-11-25 and 2025-06-18, which Codex CLI 0.167.0 uses. The language is TypeScript. It was tried on macOS.
 
 ## More
 

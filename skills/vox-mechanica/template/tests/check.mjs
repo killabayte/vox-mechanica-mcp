@@ -165,7 +165,7 @@ function requestDifferences(requests, wanted, headers, token, question) {
 }
 
 /** Runs everything on one protocol revision and returns the problems of each tool. */
-async function runRevision(tools, examplesOf, { revision, mode }, directory, seen) {
+async function runRevision(tools, examplesOf, { revision, options }, directory, seen) {
   const problems = new Map(tools.map((tool) => [tool.name, []]));
   const mock = await startMockApi();
   const clockFile = join(directory, `clock-${revision}`);
@@ -185,7 +185,7 @@ async function runRevision(tools, examplesOf, { revision, mode }, directory, see
     });
     let output = '';
     transport.stderr?.on('data', (chunk) => (output += chunk));
-    const client = new Client({ name: 'vox-check', version: '1.0.0' }, { versionNegotiation: { mode }, capabilities: elicitation === null ? {} : { elicitation } });
+    const client = new Client({ name: 'vox-check', version: '1.0.0' }, { ...options, capabilities: elicitation === null ? {} : { elicitation } });
     if (elicitation !== null) {
       client.setRequestHandler('elicitation/create', async ({ params }) => {
         const differences = differencesOf(params);
@@ -365,7 +365,7 @@ async function main() {
   console.log(`${general.length === 0 ? 'ok    ' : 'FAILED'}  the project`);
   for (const text of general) console.log(`        - ${text}`);
   const total = general.length + [...problems.values()].flat().length;
-  console.log(`\n${seen.calls} calls on protocol revisions ${REVISIONS.map(({ revision }) => revision).join(' and ')}. Largest complete result: ${seen.largest} bytes.`);
+  console.log(`\n${seen.calls} calls on protocol revisions ${REVISIONS.map(({ revision }) => revision).join(', ')}. Largest complete result: ${seen.largest} bytes.`);
   if (NO_PROGRAMS && tools.some((tool) => tool.source.kind === 'command')) console.log('Local programs need macOS or Linux: here the check only shows that such a tool starts nothing.');
   console.log(total === 0 ? 'The check passed.' : `The check failed: ${total} problem(s).`);
   return total === 0;

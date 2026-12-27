@@ -216,9 +216,10 @@
   <figure>
     <div class="lab">
       <div class="runs">
-        <div><strong>Every tool</strong><span>Each example runs on both MCP revisions.</span></div>
+        <div><strong>Every tool</strong><span>Each example runs on all three MCP revisions.</span></div>
         <div class="revision"><code class="keep">2026-07-28</code></div>
         <div class="revision"><code class="keep">2025-11-25</code></div>
+        <div class="revision"><code class="keep">2025-06-18</code></div>
       </div>
       <div class="bench">
         <div><svg class="object" viewBox="0 0 150 110" fill="none" stroke="#132591" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
@@ -258,7 +259,7 @@
       <details class="transcript">
         <summary>Read the diagram as text <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="prose">
-          <p><code>npm run check</code> builds the server. An MCP client calls each tool on revisions <code>2026-07-28</code> and <code>2025-11-25</code>. A mock API on <code>127.0.0.1</code> returns prepared answers and records requests. The check uses a fake token where needed.</p>
+          <p><code>npm run check</code> builds the server. An MCP client calls each tool on revisions <code>2026-07-28</code>, <code>2025-11-25</code> and <code>2025-06-18</code>. A mock API on <code>127.0.0.1</code> returns prepared answers and records requests. The check uses a fake token where needed.</p>
           <p>For each example it compares the full result or error and every request, including the method, address and headers. Refused inputs must cause no request. It also tries invalid inputs, missing tokens, redirects, 404 and 500 errors, unreadable, slow or oversized responses and the rate limit. The current tool definitions must reproduce <code>ACCESS.md</code>.</p>
         </div>
       </details>
@@ -291,7 +292,7 @@
   <div class="wrap foot">
     <div><a class="brand" href="index.html"><img src="icon.svg" width="36" height="33" alt="">Vox Mechanica MCP</a><p>Describe it. Forge it. Own it.</p></div>
     <nav aria-label="Project">
-      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.4.0</a>
+      <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/skills/vox-mechanica/SKILL.md">Skill 0.4.1</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/tree/main/skills/vox-mechanica/template">Server template</a>
       <a href="https://github.com/killabayte/vox-mechanica-mcp/blob/main/LICENSE">Apache License, Version 2.0</a>
       <a class="git" href="https://github.com/killabayte/vox-mechanica-mcp">GitHub <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>

@@ -2,7 +2,7 @@
 name: vox-mechanica
 description: Build a person's own MCP server from a short conversation, for any HTTP API or local command-line program that they want an agent to read, or for one kind of change in an API that they confirm each time, and add tools to a server made this way. Use for "make me an MCP server for ...", "my agent should be able to look up ... in our ... API", "turn this API into a tool", "let my agent see what kubectl says about ...", "my agent should be able to open an issue in ...", "add a tool to my MCP server", or when the user names Vox Mechanica.
 metadata:
-  version: 0.4.0
+  version: 0.4.1
 ---
 
 # Vox Mechanica
@@ -59,7 +59,7 @@ For a change put the method, the target and the fields that are sent under "May 
 
 Read `ACCESS.md` and `src/tools/` of the project. Run `npm run check` before you change anything. Then the same conversation, usually two or three questions, and two new files. Run `npm run card` and the check, and show the difference of `ACCESS.md`: the present tools must not change. **A new variable, for a token or for a program, needs a new registration:** the host passes on only the variables it was told about, so the tool would answer `NOT_CONFIGURED`. Ask, then replace the entry with one that names every variable of the server. A change of access of a present tool is the same: agree on it, change the examples, then the tool, and show the difference.
 
-**A project from an earlier version of this skill** has other shared files than `template`. Compare `src/core/`, `src/main.ts`, `src/write-card.ts`, `tests/*.mjs`, `tsconfig.json`, and in `package.json` the scripts and the dependencies. If they differ, find out first whether the person has changed them: the originals are in `skills/vox-mechanica/template` of https://github.com/killabayte/vox-mechanica-mcp, version 0.3.0 at commit `3271156` and version 0.2.0 at commit `5f4c0c9`. When the project has exactly the files of one of them, say that the core will be updated, include it in question 4, and copy them from the template, with `package-lock.json` when a dependency changed. When something is different, or you cannot get the originals, show the differences and ask before you replace anything. Leave `src/tools/`, `tests/tools/` and the name of the server as they are. Run `npm ci --ignore-scripts`, the card and the check before you add the tool. The card may be worded in another way, but no present tool may read or return more.
+**A project from an earlier version of this skill** has other shared files than `template`. Compare `src/core/`, `src/main.ts`, `src/write-card.ts`, `tests/*.mjs`, `tsconfig.json`, and in `package.json` the scripts and the dependencies. If they differ, find out first whether the person has changed them: the originals are in `skills/vox-mechanica/template` of https://github.com/killabayte/vox-mechanica-mcp, version 0.4.0 at commit `c5fdb33`, version 0.3.0 at commit `3271156` and version 0.2.0 at commit `5f4c0c9`. When the project has exactly the files of one of them, say which shared files will be updated, include it in question 4, and copy them from the template, with `package-lock.json` when a dependency changed. When something is different, or you cannot get the originals, show the differences and ask before you replace anything. Leave `src/tools/`, `tests/tools/` and the name of the server as they are. Run `npm ci --ignore-scripts`, the card and the check before you add the tool. The card may be worded in another way, but no present tool may read or return more.
 
 ## The tool file
 
