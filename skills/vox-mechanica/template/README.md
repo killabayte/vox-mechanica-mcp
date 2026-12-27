@@ -73,4 +73,4 @@ Then `npm run card`, `npm run check`, and read the difference of `ACCESS.md`. To
 | `src/core/` | Shared: the definition of a tool, the request, the question before a change, the start of a program, the checks around a call, the card |
 | `tests/` | Shared: the check, the mock API, the tests of the core, `try` |
 
-The server speaks MCP over standard input and output. The check runs on protocol revisions 2026-07-28 and 2025-11-25.
+The server speaks MCP over standard input and output. The check runs on protocol revisions 2026-07-28, 2025-11-25 and 2025-06-18.
